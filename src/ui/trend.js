@@ -1,7 +1,7 @@
 // Biểu đồ xu hướng chi tiêu (đường cộng dồn chồng lên nhau) + phân bổ theo nhóm
 import { store, gById, tops, kids, groupIds, flatTree, rootOf } from '../store.js';
 import { view } from '../state.js';
-import { fmt, shortM, esc, daysIn, ls } from '../util.js';
+import { fmt, shortM, esc, daysIn, ls, dkey } from '../util.js';
 import { I } from '../icons.js';
 import { tile } from './common.js';
 import { PAL } from '../defaults.js';
@@ -15,6 +15,9 @@ function skipIds(gid) {
   return out;
 }
 const ancestors = (id) => { const a = []; let g = gById(id); while (g?.parent) { a.push(g.parent); g = gById(g.parent); } return a; };
+// nhóm có nút loại trừ nhanh: tìm theo mã nhóm, đổi mã thì tìm theo tên
+const QUICK_EX = [['ml_kphi', 'phi tong cua k'], ['ml_codinh', 'chi phi co dinh cho nha']];
+const findQuick = ([id, name]) => { const g = gById(id); if (g && g.type === 'exp') return g; return store.groups.find((x) => x.type === 'exp' && dkey(x.name).trim() === name) || null; };
 const saveEx = () => ls.set('mml.trendEx', [...trendState.ex].filter(gById));
 // bấm ra ngoài thì đóng menu chọn nhóm
 document.addEventListener('pointerdown', (e) => {
@@ -151,6 +154,11 @@ export function mountTrend(el) {
       <div><span>TB / ngày</span><b class="cur">${s.upto ? fmt(Math.round(s.perDay)) : '–'}</b><small>${s.upto ? (s.isCur ? `${s.upto} ngày qua` : `cả ${s.n} ngày`) : 'chưa bắt đầu'}</small></div>
       <div><span>TB / ngày 3 tháng trước</span><b>${fmt(Math.round(s.pastPerDay))}</b>${dc == null ? '<small>&nbsp;</small>' : `<small class="${dc <= 0 ? 'good' : 'bad'}">${dc <= 0 ? 'ít' : 'nhiều'} hơn ${Math.abs(dc).toFixed(0)}%</small>`}</div>
       ${s.isCur ? `<div><span>Dự kiến cả tháng</span><b>${fmt(Math.round(s.perDay * s.n / 1000) * 1000)}</b><small>nếu giữ mức này</small></div>` : ''}</div>`;
+    // loại trừ nhanh: các nhóm hay phải bỏ ra khi xem chi tiêu thường ngày
+    const keep = trendState.g === 'all' ? new Set() : new Set([trendState.g, ...ancestors(trendState.g)]);
+    const qx = QUICK_EX.map(findQuick).filter(Boolean);
+    const quick = qx.length ? `<div class="quickex"><span>${I('eye-off')}Loại trừ nhanh khỏi biểu đồ</span>${qx.map((g) => { const ex = trendState.ex.has(g.id), lock = keep.has(g.id) || (!ex && ancestors(g.id).some((a) => trendState.ex.has(a)));
+      return `<button type="button" class="qx ${ex ? 'on' : ''}" data-ex="${g.id}" aria-pressed="${ex}" ${lock ? 'disabled' : ''} title="${ex ? 'Đưa lại vào biểu đồ' : 'Loại trừ khỏi biểu đồ'}">${tile(g, 24)}<span>${esc(g.name)}</span></button>`; }).join('')}</div>` : '';
     const exNote = exList.length ? `<div class="exnote">${I('eye-off')}<span>Đang loại trừ: ${exList.map((id) => esc(gById(id).name)).join(', ')}</span><button type="button" class="linkbtn" data-exclear>Bỏ loại trừ</button></div>` : '';
     const before = anim ? snapshot(el) : null;
     el.innerHTML = `<div class="trend-h"><h3>Xu hướng chi tiêu</h3>
@@ -167,7 +175,7 @@ export function mountTrend(el) {
         <text x="${x(1)}" y="${H - 6}" text-anchor="start">01/${mm}</text><text x="${x(s.n)}" y="${H - 6}" text-anchor="end">${s.n}/${mm}</text>
         <rect x="0" y="0" width="${W}" height="${H}" fill="transparent"/></svg>
       <div class="tlegend two">${['prev', 'avg'].map((k) => `<label class="lchk" style="--c:${SER[k][1]}"><input type="checkbox" data-s="${k}" ${on(k) ? 'checked' : ''}><i class="box"></i>${SER[k][0]}</label>`).join('')}</div>
-      ${verdict}${daily1}${exNote}`;
+      ${quick}${verdict}${daily1}${exNote}`;
     const svg = el.querySelector('svg.tchart');
     morph(svg, before, (v) => yy(v));
     // chọn ngày trên biểu đồ: điểm được giữ lại sau khi thả tay
