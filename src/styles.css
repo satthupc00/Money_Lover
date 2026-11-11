@@ -905,3 +905,13 @@ html[data-theme=gray] .dayblk.sun .dayhd { background: #FDE3E3; }
   .dstat.two > div small { grid-area: s; }
   .dstat.two > div b { grid-area: v; }
 }
+/* cài đặt: thanh chỉnh độ mạnh rung */
+.set-r:has(.hlv) { flex: 1 1 100%; margin-left: 34px; }
+.hlv { display: flex; align-items: center; gap: 12px; width: 100%; }
+.hlv b { font-family: var(--num); font-weight: 800; min-width: 48px; text-align: right; color: var(--red); }
+.hlv input[type=range] { --p: 70%; flex: 1; min-width: 0; height: 44px; margin: 0; background: transparent; appearance: none; -webkit-appearance: none; cursor: pointer; touch-action: pan-y; }
+.hlv input[type=range]::-webkit-slider-runnable-track { height: 8px; border-radius: 4px; background: linear-gradient(90deg, var(--red) var(--p), var(--line2) var(--p)); }
+.hlv input[type=range]::-moz-range-track { height: 8px; border-radius: 4px; background: var(--line2); }
+.hlv input[type=range]::-moz-range-progress { height: 8px; border-radius: 4px; background: var(--red); }
+.hlv input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 26px; height: 26px; margin-top: -9px; border-radius: 50%; background: var(--surface); border: 3px solid var(--red); box-shadow: var(--shadow); }
+.hlv input[type=range]::-moz-range-thumb { width: 22px; height: 22px; border-radius: 50%; background: var(--surface); border: 3px solid var(--red); }

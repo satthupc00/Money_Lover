@@ -7,7 +7,7 @@ import { lockCfg, saveLockCfg, setCode, bioAvailable } from '../lock.js';
 import { upd } from '../updater.js';
 import { updateAction } from './update.js';
 import { isNative, isElectron, APP_VERSION } from '../platform.js';
-import { haptic, hapticOn, setHaptic } from '../haptic.js';
+import { haptic, hapticLevel, setHapticLevel } from '../haptic.js';
 import { I } from '../icons.js';
 import { esc, ymd } from '../util.js';
 import { dialog, toast, confirmBox } from './common.js';
@@ -45,7 +45,7 @@ export function settingsHtml() {
     <div class="set-h">Giao diện</div><div class="set-group">
       ${row('palette', 'Tông màu', 'Ấm áp hoặc trắng xám giống Money Lover, dịu mắt hơn khi nhìn lâu', `<div class="themepick" role="radiogroup" aria-label="Tông màu">${THEMES.map(([k, n]) => `<button type="button" role="radio" aria-checked="${getTheme() === k}" class="${getTheme() === k ? 'on' : ''}" data-theme-set="${k}"><i class="sw sw-${k}"></i>${n}</button>`).join('')}</div>`)}</div>
     ${isNative ? `<div class="set-h">Nhập liệu</div><div class="set-group">
-      ${row('vibrate', 'Rung khi bấm phím số', 'Rung nhẹ mỗi lần bấm số tiền, rung rõ hơn khi Lưu', `<input type="checkbox" class="switch" data-haptic ${hapticOn() ? 'checked' : ''} aria-label="Rung khi bấm phím số">`)}</div>` : ''}
+      ${row('vibrate', 'Độ mạnh rung khi bấm phím số', 'Kéo về 0 để tắt rung. 100% mạnh như bàn phím MonKey', `<div class="hlv"><input type="range" min="0" max="100" step="5" value="${hapticLevel()}" data-hlv aria-label="Độ mạnh rung"><b data-hlvv>${hapticLevel() ? hapticLevel() + '%' : 'Tắt'}</b></div>`)}</div>` : ''}
     <div class="set-h">Nhắc nhở</div><div class="set-group">
       ${row('bell', 'Nhắc nhập chi tiêu mỗi ngày', isNative || isElectron ? 'Hiện thông báo vào giờ đã chọn' : 'Chỉ hoạt động trên app PC và điện thoại', `<input class="inp time" type="time" value="${r.time}" data-rtime aria-label="Giờ nhắc"><input type="checkbox" class="switch" data-rtoggle ${r.enabled ? 'checked' : ''} aria-label="Bật nhắc nhở">`)}</div>
     <div class="set-h">Khoá ứng dụng</div><div class="set-group">
@@ -87,7 +87,14 @@ export function wireSettings(root) {
     };
   }
   $('[data-logout]') && ($('[data-logout]').onclick = async () => { if (await confirmBox('Đăng xuất?', 'Dữ liệu vẫn nằm trên tài khoản. Máy này sẽ trở về dữ liệu chỉ lưu trên máy.', 'Đăng xuất')) { await signOutUser(); toast('Đã đăng xuất'); } });
-  $('[data-haptic]') && ($('[data-haptic]').onchange = (e) => { setHaptic(e.target.checked); if (e.target.checked) haptic('click'); });
+  // kéo thanh: đổi số ngay, thả tay thì lưu và rung thử đúng mức vừa chọn
+  const hl = $('[data-hlv]');
+  if (hl) {
+    const val = $('[data-hlvv]'), show = () => { const v = +hl.value; val.textContent = v ? v + '%' : 'Tắt'; hl.style.setProperty('--p', v + '%'); };
+    show();
+    hl.oninput = show;
+    hl.onchange = () => { setHapticLevel(hl.value); haptic('click'); };
+  }
   const rt = $('[data-rtime]'), rg = $('[data-rtoggle]');
   const saveR = async (ask) => { const ok = await applyReminder({ enabled: rg.checked, time: rt.value || '20:00' }, ask); if (rg.checked && !ok && isNative) toast('Hãy cho phép app gửi thông báo trong Cài đặt Android'); };
   rt.onchange = () => saveR(false);
