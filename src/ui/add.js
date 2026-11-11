@@ -4,6 +4,7 @@
 import { store, gById, tops, kids, flatTree, addTx, updateTx, deleteTx } from '../store.js';
 import { I } from '../icons.js';
 import { esc, fmt, ymd, dkey, dmy, parseYmd, WD } from '../util.js';
+import { haptic } from '../haptic.js';
 import { tile, dialog, sheet, toast, confirmBox, placeTabs, forgetTab } from './common.js';
 
 const WDL = ['Chủ nhật', 'Thứ hai', 'Thứ ba', 'Thứ tư', 'Thứ năm', 'Thứ sáu', 'Thứ bảy'];
@@ -202,6 +203,13 @@ export function openTxForm(tx, { compact = false, date } = {}) {
     const k = e.target.closest('[data-k]');
     if (k) { key(k.dataset.k); return; }
     if (!e.target.closest('.dd, #txAmt, #txNote, [data-amtview]')) close();
+  });
+  // rung ngay lúc chạm phím (không đợi nhấc tay) để cảm giác như bàn phím thật
+  el.addEventListener('pointerdown', (e) => {
+    const b = e.target.closest('.keypad [data-k], .keypad [data-save], [data-qa]');
+    if (!b) return;
+    const k = b.dataset.k;
+    haptic(b.matches('[data-save]') ? 'heavy' : k && !/^\d+$/.test(k) ? 'click' : 'tick');
   });
   const key = (k) => {
     let x = st.expr;
