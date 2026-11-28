@@ -915,3 +915,77 @@ html[data-theme=gray] .dayblk.sun .dayhd { background: #FDE3E3; }
 .hlv input[type=range]::-moz-range-progress { height: 8px; border-radius: 4px; background: var(--red); }
 .hlv input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 26px; height: 26px; margin-top: -9px; border-radius: 50%; background: var(--surface); border: 3px solid var(--red); box-shadow: var(--shadow); }
 .hlv input[type=range]::-moz-range-thumb { width: 22px; height: 22px; border-radius: 50%; background: var(--surface); border: 3px solid var(--red); }
+/* ---------- ghi nợ / trả nợ ---------- */
+.debtbar { display: flex; align-items: center; gap: 10px; width: 100%; margin-top: 8px; padding: 8px 12px; min-height: 52px; border-radius: 16px; border: 1.5px solid #F4C98A; background: #FFF4E0; color: var(--text); cursor: pointer; text-align: left; flex: 0 0 auto; }
+.debtbar:hover { border-color: #E0A040; }
+.debtbar > .lc { width: 24px; height: 24px; color: #C9821A; flex: 0 0 auto; }
+.debtbar .t { flex: 1; min-width: 0; display: grid; }
+.debtbar .t b { font-weight: 800; font-size: 15.5px; }
+.debtbar .t small { color: var(--muted); font-weight: 500; font-size: 13.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.debtbar .v { font-weight: 800; font-size: 17px; color: #B5650C; white-space: nowrap; }
+.debtbar > .lc:last-child { width: 18px; height: 18px; color: var(--dim); }
+.debtbar.done { background: var(--green-soft); border-color: #A8DDBE; }
+.debtbar.done > .lc:first-child, .debtbar.done .v { color: #17804D; }
+html[data-theme=gray] .debtbar:not(.done) { background: #FFF6E6; }
+/* nhãn trên dòng giao dịch */
+.dtag { font-style: normal; font-size: 12.5px; font-weight: 800; padding: 1px 7px; border-radius: 999px; margin-right: 6px; white-space: nowrap; display: inline-block; }
+.dtag.lend { background: #FFEBCC; color: #A0570A; }
+.dtag.repay { background: var(--green-soft); color: #17804D; }
+.tx.isdebt .amt { opacity: .55; }
+/* dòng Ghi nợ / Trả nợ trong bảng thêm giao dịch */
+.tf-debt .dbt-off { flex: 1; min-width: 0; display: grid; }
+.tf-debt .dbt-off b { font-weight: 800; }
+.tf-debt .dbt-off small { color: var(--muted); font-weight: 500; font-size: 13.5px; }
+.tf-debt #txPerson { display: none; flex: 1; min-width: 0; }
+.tf-debt.on .dbt-off { display: none; }
+.tf-debt.on #txPerson { display: block; }
+.tf-debt.on > .tf-ic { color: #C9821A; }
+.tf-debt .switch { margin-left: auto; }
+.av { width: 36px; height: 36px; flex: 0 0 auto; border-radius: 50%; background: #FFE3B8; color: #A0570A; display: grid; place-items: center; font-weight: 800; font-size: 16px; }
+/* bảng nợ còn lại */
+.debts { display: flex; flex-direction: column; gap: 10px; min-height: 0; }
+.sheet.tall .debts { flex: 1; }
+.debt-sum { display: grid; gap: 2px; padding: 12px 14px; border-radius: 18px; background: #FFF4E0; border: 1.5px solid #F4C98A; }
+.debt-sum span { font-weight: 700; color: var(--muted); font-size: 14.5px; }
+.debt-sum b { font-size: 28px; font-weight: 800; color: #B5650C; }
+.debt-sum small { color: var(--muted); font-size: 13px; font-weight: 500; }
+.debt-list { display: grid; gap: 6px; overflow: auto; min-height: 0; align-content: start; }
+.dperson { border: 1px solid var(--line); border-radius: 16px; background: var(--surface); overflow: hidden; }
+.dperson.open { border-color: #F4C98A; }
+.dp-h { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 58px; padding: 8px 10px; border: 0; background: none; cursor: pointer; text-align: left; }
+.dp-h .t { flex: 1; min-width: 0; display: grid; }
+.dp-h .t b { font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dp-h .t small { color: var(--muted); font-size: 13px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dp-h .v { font-weight: 800; color: #B5650C; white-space: nowrap; }
+.dperson.paid .v { color: #17804D; font-size: 14px; }
+.dperson.paid .av { background: var(--green-soft); color: #17804D; }
+.dp-chev { width: 18px; height: 18px; color: var(--dim); transition: transform var(--t-med) var(--ease-out); flex: 0 0 auto; }
+.dperson.open .dp-chev { transform: rotate(180deg); }
+.dp-body { padding: 0 10px 10px; display: grid; gap: 8px; animation: ddIn .22s var(--ease-out); }
+.dp-body > .btn { justify-self: stretch; justify-content: center; min-height: 44px; }
+.dp-tx { display: grid; gap: 2px; }
+.dtx { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 4px 6px; border: 0; border-radius: 12px; background: none; cursor: pointer; text-align: left; width: 100%; }
+.dtx:hover { background: var(--soft); }
+.dtx .d { font-size: 13px; color: var(--muted); font-weight: 700; white-space: nowrap; }
+.dtx .t { flex: 1; min-width: 0; display: grid; }
+.dtx .t small { color: var(--muted); font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dtx .t .dtag { justify-self: start; }
+.dtx b { font-weight: 800; white-space: nowrap; }
+.dd .av { width: 32px; height: 32px; font-size: 14px; }
+.tf-debt.on .dbt-off { display: grid; flex: 0 0 auto; }
+.tf-debt.on .dbt-off small { display: none; }
+.tf-debt.on .dbt-off b { background: #FFEBCC; color: #A0570A; border-radius: 999px; padding: 3px 10px; font-size: 14px; }
+.txsheet.is-inc .tf-debt.on .dbt-off b, .is-inc .tf-debt.on .dbt-off b { background: var(--green-soft); color: #17804D; }
+.tf { grid-template-columns: minmax(0, 1fr); }
+.tf-debt #txPerson { width: 0; flex: 1 1 auto; }
+.tf-debt .switch { flex: 0 0 auto; }
+/* khoản thu: nút gạt Trả nợ màu xanh */
+.is-inc .tf-debt .switch:checked { background: var(--green) !important; }
+/* What's new */
+.wn-ver { font-weight: 800; color: var(--muted); margin: -4px 0 4px; font-family: var(--num); }
+.wn-sec { display: grid; gap: 4px; }
+.wn-sec > b { font-size: 13px; font-weight: 800; text-transform: uppercase; letter-spacing: .06em; }
+.wn-new { color: var(--red); } .wn-improved { color: #B5650C; } .wn-fixed { color: #17804D; }
+.wn-sec ul { margin: 0; padding-left: 20px; display: grid; gap: 6px; }
+.wn-sec li { line-height: 1.4; }
+.wn-more { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 10px; border-radius: 14px; background: var(--green-soft); color: #17804D; font-weight: 800; }

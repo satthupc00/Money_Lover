@@ -1,5 +1,5 @@
 // Biểu đồ xu hướng chi tiêu (đường cộng dồn chồng lên nhau) + phân bổ theo nhóm
-import { store, gById, tops, kids, groupIds, flatTree, rootOf } from '../store.js';
+import { store, gById, tops, kids, groupIds, flatTree, rootOf, counted } from '../store.js';
 import { view } from '../state.js';
 import { fmt, shortM, esc, daysIn, ls, dkey } from '../util.js';
 import { I } from '../icons.js';
@@ -30,7 +30,7 @@ function daily(y, m, ids, skip) {
   const n = daysIn(y, m), arr = Array(n).fill(0), pre = `${y}-${String(m + 1).padStart(2, '0')}-`;
   const set = ids ? new Set(ids) : null;
   for (const t of store.tx) {
-    if (t.type !== 'exp' || t.exclude || !t.date?.startsWith(pre)) continue;
+    if (t.type !== 'exp' || !counted(t) || !t.date?.startsWith(pre)) continue;
     if (set && !set.has(t.groupId)) continue;
     if (skip?.has(t.groupId)) continue;
     arr[+t.date.slice(8, 10) - 1] += t.amount;
@@ -223,7 +223,7 @@ function monthSums() {
   const byGroup = {};
   let total = 0;
   for (const t of store.tx) {
-    if (t.type !== 'exp' || t.exclude || !t.date.startsWith(pre)) continue;
+    if (t.type !== 'exp' || !counted(t) || !t.date.startsWith(pre)) continue;
     byGroup[t.groupId] = (byGroup[t.groupId] || 0) + t.amount;
     total += t.amount;
   }

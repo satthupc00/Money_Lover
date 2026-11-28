@@ -1,16 +1,18 @@
-## Mon Money Lover 1.0.31 · chỉnh độ mạnh rung
+## Mon Money Lover 1.0.32 · Ghi nợ / Trả nợ
 
 **Tải về**
-- **Điện thoại Android:** `MonMoneyLover-1.0.31.apk`
-- **Máy tính Windows:** `MonMoneyLover-Setup-1.0.31.exe`
+- **Điện thoại Android:** `MonMoneyLover-1.0.32.apk`
+- **Máy tính Windows:** `MonMoneyLover-Setup-1.0.32.exe`
 
-**Rung khi nhập số tiền (điện thoại)**
-- Mới: **Cài đặt › Nhập liệu › Độ mạnh rung khi bấm phím số**: thanh kéo từ 0 đến 100%. Kéo về 0 là tắt rung. Thả tay ra là máy rung thử đúng mức vừa chọn.
-- Rung giờ dùng cùng cách với bàn phím **MonKey** (xung ngắn, chỉnh được độ mạnh), nên **100% mạnh hơn bản trước rất nhiều**, bằng MonKey ở mức tối đa. Mặc định 70%.
-- Phím số rung ngắn, phép tính / xoá rung dài hơn một chút, nút Lưu rung rõ nhất.
-- Ai đã tắt rung ở bản 1.0.30 thì vẫn giữ là tắt.
+**Mới**
+- **Ghi nợ / Trả nợ**: trong bảng thêm giao dịch có dòng gạt mới. Khoản chi bật **Ghi nợ** (tạm chi, người ta sẽ trả lại), khoản thu bật **Trả nợ**. Hai loại này **không tính vào tổng chi tiêu, thu nhập**, biểu đồ và TB / ngày.
+- Theo dõi nợ **theo từng người**: khi ghi nợ thì ghi tên người nợ; khi trả nợ, app gợi ý những người đang nợ kèm số còn nợ, chọn 1 người là điền sẵn số tiền.
+- Ở **Sổ**, ngay dưới thẻ tổng có dòng **Nợ còn lại**: bấm vào để xem từng người còn nợ bao nhiêu, lịch sử ghi nợ / trả nợ và nút **Thu nợ**.
+- Giao dịch nợ trong sổ có nhãn "Ghi nợ · tên" / "Trả nợ · tên", số tiền hiện mờ để biết không tính vào tổng.
+- Nút **What's new** trong Cài đặt: xem nhanh có gì mới ở bản đang dùng.
 
-**Lưu ý cho Android (từ bản 1.0.26)**
-- Bản 1.0.25 trở về trước là app cũ, không cài đè được: đồng bộ dữ liệu → cài `MonMoneyLover-1.0.31.apk` → gỡ bản cũ. Đã dùng bản 1.0.26 trở lên thì cập nhật đè bình thường.
+**Lưu ý**
+- Giao dịch cũ (vd nhóm "cho K mượn", "K trả lại") giữ nguyên, vẫn tính như trước. Muốn chuyển khoản nào thành ghi nợ thì mở giao dịch đó, bật Ghi nợ và ghi tên.
+- Android: bản 1.0.25 trở về trước là app cũ, không cài đè được: đồng bộ dữ liệu → cài `MonMoneyLover-1.0.32.apk` → gỡ bản cũ. Đã dùng bản 1.0.26 trở lên thì cập nhật đè bình thường.
 
 Created by Mondiro

@@ -1,0 +1,12 @@
+{
+  "version": "1.0.32",
+  "date": "2026-11-28",
+  "new": [
+    "Ghi nợ / Trả nợ: khoản chi đánh dấu \"Ghi nợ\" và khoản thu đánh dấu \"Trả nợ\" không tính vào tổng chi tiêu, thu nhập.",
+    "Theo dõi nợ theo từng người: ghi tên người nợ, khi trả nợ chọn đúng người, app tự trừ.",
+    "Mục \"Nợ còn lại\" dưới thẻ tổng ở Sổ: bấm vào xem từng người còn nợ bao nhiêu, lịch sử và nút \"Thu nợ\".",
+    "Nút What's new trong Cài đặt."
+  ],
+  "improved": [],
+  "fixed": []
+}

@@ -1,7 +1,7 @@
 // Form thêm / sửa giao dịch, gọn kiểu Money Lover: các dòng Số tiền / Nhóm / Ghi chú / Ngày.
 // Nhóm chỉ hiện khi bấm "Chọn nhóm"; bấm vào ngày là mở lịch. Điện thoại có bàn phím tính toán.
 // Gợi ý dạng menu thả xuống: theo số tiền (khi đã nhập >= 3 lần) và theo ghi chú.
-import { store, gById, tops, kids, flatTree, addTx, updateTx, deleteTx } from '../store.js';
+import { store, gById, tops, kids, flatTree, addTx, updateTx, deleteTx, debts } from '../store.js';
 import { I } from '../icons.js';
 import { esc, fmt, ymd, dkey, dmy, parseYmd, WD } from '../util.js';
 import { haptic } from '../haptic.js';
@@ -117,10 +117,12 @@ export function pickGroup(type, current, compact) {
   });
 }
 
-export function openTxForm(tx, { compact = false, date } = {}) {
+export function openTxForm(tx, { compact = false, date, preset } = {}) {
   const st = tx
-    ? { type: tx.type, expr: String(tx.amount), note: tx.note || '', groupId: tx.groupId, date: tx.date }
-    : { type: 'exp', expr: '', note: '', groupId: '', date: date || ymd() };
+    ? { type: tx.type, expr: String(tx.amount), note: tx.note || '', groupId: tx.groupId, date: tx.date, debt: !!tx.debt, person: tx.person || '' }
+    : { type: 'exp', expr: '', note: '', groupId: '', date: date || ymd(), debt: false, person: '' };
+  // mở sẵn từ bảng nợ (vd "Thu nợ K"): khoản thu trả nợ, điền sẵn tên + số còn nợ
+  if (!tx && preset) { st.type = preset.type || st.type; st.debt = !!preset.debt; st.person = preset.person || ''; if (preset.amount > 0) st.expr = String(preset.amount); }
   const amount = () => evalExpr(st.expr);
   const title = tx ? 'Sửa giao dịch' : 'Thêm giao dịch';
   const body = `
@@ -130,6 +132,10 @@ export function openTxForm(tx, { compact = false, date } = {}) {
       <div class="tf-row ddwrap"><span class="tf-ic cur">VND</span>
         ${compact ? '<div class="tf-amt" data-amtview aria-live="polite"></div>' : '<input id="txAmt" class="tf-amt" inputmode="numeric" placeholder="0" autocomplete="off">'}
         <div data-dd-amt></div></div>
+      <div class="tf-row ddwrap tf-debt" data-debtrow><span class="tf-ic">${I('hand-coins')}</span>
+        <span class="dbt-off" data-debtoff><b data-dlbl></b><small data-dhint></small></span>
+        <input id="txPerson" class="tf-input" autocomplete="off" maxlength="40" aria-label="Tên người">
+        <input type="checkbox" class="switch" data-debt aria-label="Ghi nợ"><div data-dd-person></div></div>
       <button type="button" class="tf-row tf-btn" data-pickgroup><span class="tf-gic" data-gicon></span><span class="tf-lbl" data-glabel></span>${I('chevron-right', 'tf-chev')}</button>
       <div class="tf-row ddwrap"><span class="tf-ic">${I('notebook-pen')}</span><input id="txNote" class="tf-input" placeholder="Thêm ghi chú" autocomplete="off" maxlength="120"><div data-dd-note></div></div>
       <div class="tf-row"><span class="tf-ic">${I('calendar-clock')}</span>
@@ -146,7 +152,9 @@ export function openTxForm(tx, { compact = false, date } = {}) {
   const el = box.el;
   const amtIn = el.querySelector('#txAmt'), amtView = el.querySelector('[data-amtview]');
   const note = el.querySelector('#txNote'), dateIn = el.querySelector('#txDate');
-  const dA = el.querySelector('[data-dd-amt]'), dN = el.querySelector('[data-dd-note]');
+  const dA = el.querySelector('[data-dd-amt]'), dN = el.querySelector('[data-dd-note]'), dP = el.querySelector('[data-dd-person]');
+  const person = el.querySelector('#txPerson'), debtSw = el.querySelector('[data-debt]');
+  person.value = st.person;
   let hits = null, hi = -1;
   note.value = st.note;
 
@@ -158,6 +166,40 @@ export function openTxForm(tx, { compact = false, date } = {}) {
     const q = el.querySelector('[data-quick]');
     if (q) q.innerHTML = quickAmounts(st.type).map((v) => `<button type="button" class="chip txt" data-qa="${v}">${fmt(v)}</button>`).join('');
   };
+  // ghi nợ (khoản chi) / trả nợ (khoản thu): không tính vào tổng chi / thu, chỉ cộng trừ vào nợ còn lại của người đó
+  const drawDebt = () => {
+    const inc = st.type === 'inc';
+    debtSw.checked = st.debt;
+    debtSw.setAttribute('aria-label', inc ? 'Trả nợ' : 'Ghi nợ');
+    el.querySelector('[data-debtrow]').classList.toggle('on', st.debt);
+    el.querySelector('[data-dlbl]').textContent = inc ? 'Trả nợ' : 'Ghi nợ';
+    el.querySelector('[data-dhint]').textContent = inc ? 'Người ta trả lại tiền đã mượn' : 'Tạm chi, người ta sẽ trả lại';
+    person.placeholder = inc ? 'Ai trả nợ?' : 'Ai nợ? (tên người)';
+  };
+  const showP = () => {
+    close();
+    if (!st.debt) return;
+    const s = dkey(person.value.trim()), inc = st.type === 'inc';
+    const ps = debts().filter((p) => (!s || dkey(p.name).includes(s)) && (!inc || p.left > 0)).slice(0, 6);
+    if (!ps.length) return;
+    dP.innerHTML = `<div class="dd" role="listbox"><div class="dd-h">${I('user-round')}${inc ? 'Người đang nợ bạn' : 'Người đã từng ghi nợ'}</div>${ps.map((p, i) => `<button type="button" role="option" data-pperson="${i}"><span class="av">${esc(p.name.slice(0, 1).toUpperCase())}</span><span class="t"><b>${esc(p.name)}</b><small>${p.left > 0 ? 'Còn nợ ' + fmt(p.left) + ' ₫' : 'Đã trả hết'}</small></span></button>`).join('')}</div>`;
+    dP.querySelectorAll('[data-pperson]').forEach((b) => (b.onclick = () => {
+      const p = ps[+b.dataset.pperson];
+      st.person = p.name; person.value = p.name;
+      if (inc && !amount()) { st.expr = String(p.left); drawAmt(); }
+      guessGroup(); close();
+    }));
+  };
+  // chưa chọn nhóm: lấy nhóm lần trước đã dùng cho đúng loại nợ (ưu tiên đúng người)
+  const guessGroup = () => {
+    if (st.groupId || !st.debt) return;
+    const kind = st.type === 'inc' ? 'repay' : 'lend', k = dkey(st.person.trim());
+    const prev = store.tx.filter((t) => t.debt === kind && t.type === st.type && gById(t.groupId)).sort((a, b) => (dkey(b.person || '') === k) - (dkey(a.person || '') === k) || b.date.localeCompare(a.date))[0];
+    if (prev) { st.groupId = prev.groupId; drawGroup(); }
+  };
+  debtSw.onchange = () => { st.debt = debtSw.checked; drawDebt(); if (st.debt) { if (!compact || !person.value) person.focus(); showP(); guessGroup(); } else close(); };
+  person.addEventListener('input', () => { st.person = person.value; showP(); });
+  person.addEventListener('focus', showP);
   const drawGroup = () => {
     const g = gById(st.groupId);
     el.querySelector('[data-gicon]').innerHTML = g ? tile(g, 40) : '<span class="tf-empty"></span>';
@@ -170,7 +212,7 @@ export function openTxForm(tx, { compact = false, date } = {}) {
   };
   const drawDate = () => { el.querySelector('[data-dlabel]').textContent = dateLabel(st.date); dateIn.value = st.date; };
   let typingT = 0;
-  const close = () => { clearTimeout(typingT); dA.innerHTML = ''; dN.innerHTML = ''; hits = null; hi = -1; };
+  const close = () => { clearTimeout(typingT); dA.innerHTML = ''; dN.innerHTML = ''; dP.innerHTML = ''; hits = null; hi = -1; };
   // đang gõ thì ẩn gợi ý; ngừng gõ 1 giây mới hiện
   const afterTyping = (show) => { close(); typingT = setTimeout(show, 1000); };
   const showA = () => { dN.innerHTML = ''; const v = /[+−×÷]/.test(st.expr) ? 0 : amount(); const r = amtHits(v, st.type); hits = r?.items || null; hi = -1; dA.innerHTML = r ? ddHtml(`Số tiền này bạn đã nhập ${r.total} lần`, r.items) : ''; };
@@ -194,7 +236,7 @@ export function openTxForm(tx, { compact = false, date } = {}) {
     const p = e.target.closest('[data-pick]');
     if (p) { pick(+p.dataset.pick, !!p.closest('[data-dd-note]')); return; }
     const ty = e.target.closest('[data-type]');
-    if (ty) { if (st.type !== ty.dataset.type) { close(); st.type = ty.dataset.type; const g = gById(st.groupId); if (g && g.type !== st.type) st.groupId = ''; drawType(); drawGroup(); } return; }
+    if (ty) { if (st.type !== ty.dataset.type) { close(); st.type = ty.dataset.type; const g = gById(st.groupId); if (g && g.type !== st.type) st.groupId = ''; drawType(); drawGroup(); drawDebt(); guessGroup(); } return; }
     if (e.target.closest('[data-pickgroup]')) { chooseGroup(); return; }
     const ds = e.target.closest('[data-dshift]');
     if (ds) { const d = parseYmd(st.date); d.setDate(d.getDate() + +ds.dataset.dshift); st.date = ymd(d); drawDate(); return; }
@@ -202,7 +244,7 @@ export function openTxForm(tx, { compact = false, date } = {}) {
     if (qa) { st.expr = qa.dataset.qa; drawAmt(); showA(); return; }
     const k = e.target.closest('[data-k]');
     if (k) { key(k.dataset.k); return; }
-    if (!e.target.closest('.dd, #txAmt, #txNote, [data-amtview]')) close();
+    if (!e.target.closest('.dd, #txAmt, #txNote, #txPerson, [data-debt], [data-amtview]')) close();
   });
   // rung ngay lúc chạm phím (không đợi nhấc tay) để cảm giác như bàn phím thật
   el.addEventListener('pointerdown', (e) => {
@@ -261,11 +303,16 @@ export function openTxForm(tx, { compact = false, date } = {}) {
       const t = amtIn || amtView; t.classList.remove('shake'); void t.offsetWidth; t.classList.add('shake'); amtIn?.focus();
       return;
     }
+    st.person = person.value.trim().replace(/\s+/g, ' ');
+    if (st.debt && !st.person) { toast(st.type === 'inc' ? 'Hãy ghi tên người trả nợ' : 'Hãy ghi tên người nợ'); person.focus(); return; }
     if (!st.groupId || !gById(st.groupId)) { toast('Hãy chọn nhóm'); chooseGroup(); return; }
     const data = { amount: v, type: st.type, groupId: st.groupId, note: st.note, date: st.date };
+    if (st.debt) Object.assign(data, { debt: st.type === 'inc' ? 'repay' : 'lend', person: st.person });
+    else if (tx?.debt) Object.assign(data, { debt: null, person: null });
     if (tx) { updateTx(tx.id, data); toast('Đã lưu thay đổi'); }
     else {
       addTx(data);
+      if (st.debt) { const p = debts().find((x) => dkey(x.name) === dkey(st.person)); if (p) toast(p.left > 0 ? `${p.name} còn nợ ${fmt(p.left)} ₫` : `${p.name} đã trả hết nợ`); }
     }
     box.close();
   };
@@ -279,7 +326,8 @@ export function openTxForm(tx, { compact = false, date } = {}) {
     }
   };
 
-  forgetTab('txtype'); drawType(); drawGroup(); drawAmt(); drawDate();
+  forgetTab('txtype'); drawType(); drawGroup(); drawAmt(); drawDate(); drawDebt();
+  if (st.debt && !st.groupId) guessGroup();
   if (amtIn) setTimeout(() => amtIn.focus(), 60);
   return box;
 }

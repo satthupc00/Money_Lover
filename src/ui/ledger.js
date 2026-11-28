@@ -1,9 +1,9 @@
 // Sổ giao dịch: thẻ tổng (2 tab Chi / Thu) + danh sách theo ngày / tháng / năm
-import { store, gById, groupIds, reorderTx } from '../store.js';
+import { store, gById, groupIds, reorderTx, counted, debts, debtLeft } from '../store.js';
 import { view, setView, ui } from '../state.js';
 import { I } from '../icons.js';
 import { fmt, vnd, esc, ymd, shortM, daysIn } from '../util.js';
-import { tile } from './common.js';
+import { tile, sheet, dialog } from './common.js';
 
 export function range() {
   const c = view.cursor, y = c.getFullYear(), m = c.getMonth();
@@ -52,20 +52,56 @@ export function periodTx() {
 export function heroHtml() {
   const txs = periodTx();
   let inc = 0, exp = 0;
-  for (const t of txs) { if (t.exclude) continue; t.type === 'inc' ? (inc += t.amount) : (exp += t.amount); }
+  for (const t of txs) { if (!counted(t)) continue; t.type === 'inc' ? (inc += t.amount) : (exp += t.amount); }
   const k = view.heroKind, v = k === 'exp' ? exp : inc, rest = inc - exp;
   const pw = view.period === 'day' ? 'hôm đó' : periodWord();
   return `<div class="hero ${k === 'inc' ? 'inc' : ''}" data-tone="${k}" data-tone-key="hero">
     <span class="rem" title="Thu trừ chi ${pw}">Còn lại ${view.hideAmt ? '•••' : (rest < 0 ? '−' : '') + shortM(rest)}</span>
     <small>${k === 'exp' ? 'Chi tiêu' : 'Thu nhập'} ${pw}${view.group ? ' · ' + esc(gById(view.group)?.name) : ''}</small>
     <div class="balrow"><div class="bal num" ${view.hideAmt ? 'data-hidden="1"' : `data-bal="${v}"`}>${view.hideAmt ? '••••••• ₫' : vnd(v)}</div><button type="button" class="eye" data-hideamt aria-pressed="${view.hideAmt}" title="${view.hideAmt ? 'Hiện số tiền' : 'Ẩn số tiền'}" aria-label="${view.hideAmt ? 'Hiện số tiền' : 'Ẩn số tiền'}">${I(view.hideAmt ? 'eye-off' : 'eye')}</button></div>
-    <div class="io" role="tablist" data-tabkey="hero"><span class="ind"></span><button type="button" role="tab" data-hero="exp" class="${k === 'exp' ? 'on' : ''}">Chi tiêu</button><button type="button" role="tab" data-hero="inc" class="${k === 'inc' ? 'on' : ''}">Thu nhập</button></div></div>`;
+    <div class="io" role="tablist" data-tabkey="hero"><span class="ind"></span><button type="button" role="tab" data-hero="exp" class="${k === 'exp' ? 'on' : ''}">Chi tiêu</button><button type="button" role="tab" data-hero="inc" class="${k === 'inc' ? 'on' : ''}">Thu nhập</button></div></div>${debtBar()}`;
+}
+
+// ---------- ghi nợ / trả nợ ----------
+const money = (v) => (view.hideAmt ? '••••• ₫' : vnd(v));
+// dòng nhỏ dưới thẻ tổng: tổng tiền người khác còn nợ mình (chỉ hiện khi đã từng ghi nợ)
+function debtBar() {
+  const ps = debts();
+  if (!ps.length) return '';
+  const owe = ps.filter((p) => p.left > 0), left = debtLeft();
+  return `<button type="button" class="debtbar ${left > 0 ? '' : 'done'}" data-debts title="Xem các khoản nợ">${I('hand-coins')}<span class="t"><b>Nợ còn lại</b><small>${owe.length ? `${owe.length} người còn nợ · ${owe.slice(0, 3).map((p) => esc(p.name)).join(', ')}${owe.length > 3 ? '…' : ''}` : 'Mọi người đã trả hết'}</small></span><span class="v num">${left > 0 ? money(left) : 'Đã trả hết'}</span>${I('chevron-right')}</button>`;
+}
+const debtTag = (t) => (t.debt ? `<i class="dtag ${t.debt}">${t.debt === 'lend' ? 'Ghi nợ' : 'Trả nợ'}${t.person ? ' · ' + esc(t.person) : ''}</i>` : '');
+// bảng chi tiết: từng người còn nợ bao nhiêu, bấm vào người để xem lịch sử và thu nợ
+export function openDebts(openTx, compact) {
+  let open = null;
+  const html = '<div class="debts" data-debtbox></div>';
+  const box = compact ? sheet(html, { cls: 'tall' }) : dialog(html, { wide: true });
+  const el = box.el.querySelector('[data-debtbox]');
+  const draw = () => {
+    const ps = debts(), left = debtLeft();
+    el.innerHTML = `<h3 class="pg-h">${I('hand-coins')}Nợ còn lại</h3>
+      <div class="debt-sum"><span>Người khác còn nợ bạn</span><b class="num">${money(left)}</b><small>Ghi nợ và trả nợ không tính vào chi tiêu, thu nhập</small></div>
+      <div class="debt-list">${ps.map((p) => `<div class="dperson ${p.left > 0 ? '' : 'paid'} ${open === p.key ? 'open' : ''}">
+        <button type="button" class="dp-h" data-dp="${esc(p.key)}" aria-expanded="${open === p.key}"><span class="av">${esc(p.name.slice(0, 1).toUpperCase())}</span><span class="t"><b>${esc(p.name)}</b><small>Cho nợ ${money(p.lent)} · đã trả ${money(p.repaid)}</small></span><span class="v num">${p.left > 0 ? money(p.left) : p.left < 0 ? 'Trả dư ' + money(-p.left) : 'Đã trả hết'}</span>${I('chevron-down', 'dp-chev')}</button>
+        ${open === p.key ? `<div class="dp-body">${p.left > 0 ? `<button type="button" class="btn primary" data-collect="${esc(p.key)}">${I('hand-coins')}Thu nợ ${esc(p.name)}</button>` : ''}
+          <div class="dp-tx">${p.tx.slice().sort((a, b) => b.date.localeCompare(a.date) || (b.createdAt || 0) - (a.createdAt || 0)).map((t) => `<button type="button" class="dtx" data-dtx="${t.id}"><span class="d">${t.date.slice(8, 10)}/${t.date.slice(5, 7)}/${t.date.slice(0, 4)}</span><span class="t">${debtTag(t)}${t.note ? `<small>${esc(t.note)}</small>` : ''}</span><b class="num ${t.debt === 'lend' ? 'exp' : 'inc'}">${t.debt === 'lend' ? '+' : '−'}${money(t.amount)}</b></button>`).join('')}</div></div>` : ''}</div>`).join('')}</div>
+      ${compact ? '' : '<div class="actions"><button class="btn" type="button" data-x>Đóng</button></div>'}`;
+    el.querySelectorAll('[data-dp]').forEach((b) => (b.onclick = () => { open = open === b.dataset.dp ? null : b.dataset.dp; draw(); }));
+    el.querySelectorAll('[data-collect]').forEach((b) => (b.onclick = () => { const p = debts().find((x) => x.key === b.dataset.collect); box.close(); if (p) openTx(null, { type: 'inc', debt: 'repay', person: p.name, amount: p.left }); }));
+    el.querySelectorAll('[data-dtx]').forEach((b) => (b.onclick = () => { box.close(); openTx(store.tx.find((t) => t.id === b.dataset.dtx)); }));
+  };
+  // mở sẵn người duy nhất còn nợ
+  const owe = debts().filter((p) => p.left > 0);
+  if (owe.length === 1) open = owe[0].key;
+  draw();
+  return box;
 }
 
 export const txRow = (t) => {
   const g = gById(t.groupId) || { name: 'Nhóm đã xoá', icon: 'receipt', color: 'brown' };
   const sub = [t.note, t.exclude ? 'không tính vào báo cáo' : ''].filter(Boolean).join(' · ');
-  return `<button type="button" class="tx" data-tx="${t.id}">${tile(g, 44)}<div class="t"><div>${esc(g.name)}</div>${sub ? `<small>${esc(sub)}</small>` : ''}</div><div class="amt num ${t.type === 'inc' ? 'inc' : 'exp'}">${vnd(t.amount)}</div></button>`;
+  return `<button type="button" class="tx ${t.debt ? 'isdebt' : ''}" data-tx="${t.id}">${tile(g, 44)}<div class="t"><div>${esc(g.name)}</div>${sub || t.debt ? `<small>${debtTag(t)}${esc(sub)}</small>` : ''}</div><div class="amt num ${t.type === 'inc' ? 'inc' : 'exp'}">${vnd(t.amount)}</div></button>`;
 };
 
 // trong 1 ngày: theo thứ tự người dùng đã kéo (pos); giao dịch mới chưa có pos nằm trên cùng, mới nhất trước
@@ -81,7 +117,7 @@ export function listHtml() {
   for (const t of txs.sort(sortTx)) { if (!byDay.has(t.date)) byDay.set(t.date, []); byDay.get(t.date).push(t); }
   let h = '';
   for (const [d, ts] of byDay) {
-    const s = ts.reduce((a, t) => a + (t.exclude ? 0 : t.type === 'inc' ? t.amount : -t.amount), 0);
+    const s = ts.reduce((a, t) => a + (!counted(t) ? 0 : t.type === 'inc' ? t.amount : -t.amount), 0);
     const dt = new Date(+d.slice(0, 4), +d.slice(5, 7) - 1, +d.slice(8, 10));
     const today = ymd(), yd = new Date(); yd.setDate(yd.getDate() - 1);
     const rel = d === today ? 'Hôm nay' : d === ymd(yd) ? 'Hôm qua' : ['Chủ nhật', 'Thứ hai', 'Thứ ba', 'Thứ tư', 'Thứ năm', 'Thứ sáu', 'Thứ bảy'][dt.getDay()];
@@ -93,7 +129,7 @@ export function listHtml() {
 function yearHtml(txs) {
   const y = view.cursor.getFullYear();
   const months = Array.from({ length: 12 }, () => ({ inc: 0, exp: 0 }));
-  for (const t of txs) if (!t.exclude) months[+t.date.slice(5, 7) - 1][t.type] += t.amount;
+  for (const t of txs) if (counted(t)) months[+t.date.slice(5, 7) - 1][t.type] += t.amount;
   const max = Math.max(1, ...months.map((m) => m.exp));
   const now = new Date();
   const rows = months.map((m, i) => ({ ...m, i })).filter((m) => m.inc || m.exp || (y === now.getFullYear() && m.i <= now.getMonth())).reverse();
@@ -103,6 +139,7 @@ function yearHtml(txs) {
 
 export function wireLedger(root, openTx) {
   root.querySelectorAll('[data-hero]').forEach((b) => (b.onclick = () => setView({ heroKind: b.dataset.hero })));
+  root.querySelectorAll('[data-debts]').forEach((b) => (b.onclick = () => openDebts(openTx, !root.querySelector('.shell-desk'))));
   root.querySelectorAll('[data-hideamt]').forEach((b) => (b.onclick = () => setView({ hideAmt: !view.hideAmt })));
   root.querySelectorAll('[data-tx]').forEach((b) => (b.onclick = () => openTx(store.tx.find((t) => t.id === b.dataset.tx))));
   root.querySelectorAll('[data-month]').forEach((b) => (b.onclick = () => setView({ period: 'month', cursor: new Date(view.cursor.getFullYear(), +b.dataset.month, 1) })));

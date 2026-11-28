@@ -11,6 +11,7 @@ import { haptic, hapticLevel, setHapticLevel } from '../haptic.js';
 import { I } from '../icons.js';
 import { esc, ymd } from '../util.js';
 import { dialog, toast, confirmBox } from './common.js';
+import WN from '../whatsnew.json';
 import { gById } from '../store.js';
 import { planImport, runImport, targetName } from '../importer.js';
 import { setView } from '../state.js';
@@ -56,7 +57,8 @@ export function settingsHtml() {
       ${row('bell', 'Thu xuống khay khi bấm đóng', 'App chạy nền để vẫn nhắc được lúc 20:00', `<input type="checkbox" class="switch" data-pref="tray" ${prefs.tray ? 'checked' : ''} aria-label="Thu xuống khay">`)}
       ${row('laptop', 'Mở cùng Windows', '', `<input type="checkbox" class="switch" data-pref="autostart" ${prefs.autostart ? 'checked' : ''} aria-label="Mở cùng Windows">`)}</div>` : ''}
     <div class="set-h">Cập nhật</div><div class="set-group">
-      ${row('refresh-cw', `Phiên bản ${APP_VERSION}`, updLabel(), updBtn)}</div>
+      ${row('refresh-cw', `Phiên bản ${APP_VERSION}`, updLabel(), updBtn)}
+      ${row('sparkles', "What's new", `Có gì mới ở bản ${WN.version}`, `<button class="btn" type="button" data-whatsnew>${I('sparkles')}What's new</button>`)}</div>
     <div class="set-h">Dữ liệu</div><div class="set-group">
       ${row('folder-input', 'Nhập từ app Money Lover', 'Chọn file CSV xuất từ Money Lover. Dữ liệu cũ sẽ được thay bằng nội dung file, không bị trùng.', '<button class="btn" type="button" data-import>Chọn file</button><input type="file" accept=".csv,text/csv,text/comma-separated-values,text/plain" data-importfile hidden>')}
       ${!isNative ? row('receipt', 'Xuất file Excel (CSV)', `${store.tx.length.toLocaleString('vi-VN')} giao dịch`, '<button class="btn" type="button" data-csv>Xuất CSV</button>') : ''}</div>
@@ -114,6 +116,7 @@ export function wireSettings(root) {
   $('[data-bio]') && ($('[data-bio]').onchange = (e) => { saveLockCfg({ ...lockCfg(), bio: e.target.checked }); toast(e.target.checked ? 'Đã bật vân tay' : 'Đã tắt vân tay'); });
   root.querySelectorAll('[data-pref]').forEach((b) => (b.onchange = async () => { prefs = await window.mondiro.setPrefs({ [b.dataset.pref]: b.checked }); }));
   $('[data-check]') && ($('[data-check]').onclick = updateAction);
+  $('[data-whatsnew]') && ($('[data-whatsnew]').onclick = whatsNew);
   $('[data-install]') && ($('[data-install]').onclick = updateAction);
   $('[data-csv]') && ($('[data-csv]').onclick = exportCsv);
   const fi = $('[data-importfile]');
@@ -205,4 +208,17 @@ function importFlow(text) {
     toast(`Đã nhập ${fmt(plan.tx.length)} giao dịch${plan.del.length ? `, xoá ${fmt(plan.del.length)} giao dịch cũ` : ''}`);
     setView({ tab: 'ledger' });
   };
+}
+
+// bảng "What's new": thay đổi của bản đang cài (đóng gói sẵn, xem được khi offline)
+function whatsNew() {
+  const [y, m, d] = WN.date.split('-');
+  const sec = (k, n) => (WN[k]?.length ? `<div class="wn-sec"><b class="wn-${k}">${n}</b><ul>${WN[k].map((x) => `<li>${esc(x)}</li>`).join('')}</ul></div>` : '');
+  const more = upd.status === 'available' || upd.status === 'ready' || upd.status === 'downloading';
+  const box = dialog(`<h3 class="pg-h">${I('sparkles')}What's new</h3><div class="wn-ver">v${esc(WN.version)} · ${d}/${m}/${y}</div>
+    ${sec('new', 'Mới')}${sec('improved', 'Cải thiện')}${sec('fixed', 'Sửa lỗi')}
+    ${more ? `<div class="wn-more">Có bản mới${upd.version ? ' v' + esc(upd.version) : ''} <button class="btn primary" type="button" data-wnupd>${I('refresh-cw')}Cập nhật</button></div>` : ''}
+    <div class="actions"><button class="btn" type="button" data-x>Đóng</button></div>`);
+  const u = box.el.querySelector('[data-wnupd]');
+  if (u) u.onclick = () => { box.close(); updateAction(); };
 }

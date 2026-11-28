@@ -1,5 +1,5 @@
 // Khung app: PC (>= 1000px), Fold mở (600-999px, 2 cột), điện thoại (< 600px, 1 cột)
-import { store, tops, gById, groupIds } from '../store.js';
+import { store, tops, gById, groupIds, counted } from '../store.js';
 import { view, setView, ui } from '../state.js';
 import { upd } from '../updater.js';
 import { updateAction } from './update.js';
@@ -16,7 +16,7 @@ import { settingsHtml, wireSettings, updLabel } from './settings.js';
 
 let pressedTab = null;
 export const layout = () => (innerWidth >= 1000 ? 'desk' : innerWidth >= 600 ? 'tab' : 'phone');
-export const openTx = (tx) => openTxForm(tx, { compact: layout() !== 'desk', date: view.period === 'day' ? ymd(view.cursor) : undefined });
+export const openTx = (tx, preset) => openTxForm(tx, { compact: layout() !== 'desk', date: view.period === 'day' ? ymd(view.cursor) : undefined, preset });
 export const openAdd = () => openTx(null);
 
 const latestBadge = () => (upd.status === 'latest' ? '<span class="latest" title="Đang dùng bản mới nhất">LATEST</span>' : '');
@@ -36,7 +36,7 @@ function updButton(desk) {
 function miniTree() {
   const [a, b] = range();
   const sums = {};
-  for (const t of store.tx) if (t.type === 'exp' && !t.exclude && t.date >= a && t.date <= b) sums[t.groupId] = (sums[t.groupId] || 0) + t.amount;
+  for (const t of store.tx) if (t.type === 'exp' && counted(t) && t.date >= a && t.date <= b) sums[t.groupId] = (sums[t.groupId] || 0) + t.amount;
   const total = (id) => groupIds(id).reduce((s, i) => s + (sums[i] || 0), 0);
   return tops('exp').map((g) => {
     const v = total(g.id);

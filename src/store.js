@@ -1,6 +1,6 @@
 // Kho dữ liệu: chế độ "local" (chỉ trên máy) hoặc "cloud" (Firestore, có offline)
 import { DEFAULT_GROUPS, LEGACY, LUC2E } from './defaults.js';
-import { ls, uid as newId } from './util.js';
+import { ls, uid as newId, dkey } from './util.js';
 import { fb, initFirebase } from './firebase.js';
 
 const LS_DATA = 'mml.data.v1';
@@ -140,11 +140,34 @@ function apply(ops) {
 
 const now = () => Date.now();
 
-export function addTx({ amount, type, groupId, note, date }) {
+export function addTx({ amount, type, groupId, note, date, debt, person }) {
   const id = newId();
-  apply([{ type: 'set', col: 'tx', id, data: { amount: Math.round(amount), type, groupId, note: note || '', date, createdAt: now(), updatedAt: now() } }]);
+  const d = { amount: Math.round(amount), type, groupId, note: note || '', date, createdAt: now(), updatedAt: now() };
+  if (debt) { d.debt = debt; d.person = person; }
+  apply([{ type: 'set', col: 'tx', id, data: d }]);
   return id;
 }
+
+// ---------- ghi nợ / trả nợ ----------
+// chi "ghi nợ" (debt: 'lend') và thu "trả nợ" (debt: 'repay') chỉ là tiền tạm ứng: không tính vào tổng chi / thu
+export const counted = (t) => !t.exclude && !t.debt;
+const pkey = (n) => dkey(n).replace(/\s+/g, ' ').trim();
+// nợ theo từng người: [{ key, name, lent, repaid, left, last, tx }] — người còn nợ nhiều nhất lên đầu
+export function debts() {
+  const m = new Map();
+  for (const t of store.tx) {
+    if (!t.debt || !t.person) continue;
+    const k = pkey(t.person);
+    if (!k) continue;
+    const p = m.get(k) || { key: k, name: t.person.trim(), lent: 0, repaid: 0, last: '', tx: [] };
+    if (t.debt === 'lend') p.lent += t.amount; else p.repaid += t.amount;
+    if (t.date >= p.last) { p.last = t.date; p.name = t.person.trim(); }
+    p.tx.push(t);
+    m.set(k, p);
+  }
+  return [...m.values()].map((p) => ({ ...p, left: p.lent - p.repaid })).sort((a, b) => (b.left > 0) - (a.left > 0) || b.left - a.left || b.last.localeCompare(a.last));
+}
+export const debtLeft = () => debts().reduce((a, p) => a + Math.max(0, p.left), 0);
 export function updateTx(id, patch) { apply([{ type: 'update', col: 'tx', id, data: { ...patch, updatedAt: now() } }]); }
 export function deleteTx(id) { apply([{ type: 'delete', col: 'tx', id }]); }
 // đổi thứ tự giao dịch trong 1 ngày: ids theo thứ tự mới (trên xuống)
