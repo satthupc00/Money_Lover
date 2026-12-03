@@ -1,12 +1,14 @@
 {
-  "version": "1.0.32",
-  "date": "2026-11-28",
+  "version": "1.0.33",
+  "date": "2026-12-03",
   "new": [
-    "Ghi nợ / Trả nợ: khoản chi đánh dấu \"Ghi nợ\" và khoản thu đánh dấu \"Trả nợ\" không tính vào tổng chi tiêu, thu nhập.",
-    "Theo dõi nợ theo từng người: ghi tên người nợ, khi trả nợ chọn đúng người, app tự trừ.",
-    "Mục \"Nợ còn lại\" dưới thẻ tổng ở Sổ: bấm vào xem từng người còn nợ bao nhiêu, lịch sử và nút \"Thu nợ\".",
-    "Nút What's new trong Cài đặt."
+    "Nhập bằng Nhân dân tệ (¥): bấm ô VND cạnh số tiền để đổi sang ¥, số lẻ dùng phím dấu phẩy.",
+    "Khoản nhập bằng ¥ tự đổi ra VND theo tỷ giá (mặc định 1 ¥ = 4.000 ₫) và vẫn tính vào tổng chi tiêu, thu nhập, báo cáo như bình thường.",
+    "Ô tỷ giá Nhân dân tệ trong Cài đặt › Tiền tệ."
   ],
-  "improved": [],
+  "improved": [
+    "Trong sổ, khoản nhập bằng ¥ hiện thêm số ¥ gốc nhỏ dưới số tiền VND.",
+    "App nhớ loại tiền lần trước dùng để nhập."
+  ],
   "fixed": []
 }

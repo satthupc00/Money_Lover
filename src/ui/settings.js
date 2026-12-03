@@ -8,6 +8,7 @@ import { upd } from '../updater.js';
 import { updateAction } from './update.js';
 import { isNative, isElectron, APP_VERSION } from '../platform.js';
 import { haptic, hapticLevel, setHapticLevel } from '../haptic.js';
+import { cnyRate, setCnyRate } from '../currency.js';
 import { I } from '../icons.js';
 import { esc, ymd } from '../util.js';
 import { dialog, toast, confirmBox } from './common.js';
@@ -45,6 +46,8 @@ export function settingsHtml() {
       ${store.fbReady && !hasBuiltinConfig() && !store.user ? '<button class="linkbtn" type="button" data-fbclear style="justify-self:start">Đổi máy chủ đồng bộ</button>' : ''}</div>
     <div class="set-h">Giao diện</div><div class="set-group">
       ${row('palette', 'Tông màu', 'Ấm áp hoặc trắng xám giống Money Lover, dịu mắt hơn khi nhìn lâu', `<div class="themepick" role="radiogroup" aria-label="Tông màu">${THEMES.map(([k, n]) => `<button type="button" role="radio" aria-checked="${getTheme() === k}" class="${getTheme() === k ? 'on' : ''}" data-theme-set="${k}"><i class="sw sw-${k}"></i>${n}</button>`).join('')}</div>`)}</div>
+    <div class="set-h">Tiền tệ</div><div class="set-group">
+      ${row('arrow-left-right', 'Tỷ giá Nhân dân tệ (¥)', 'Khoản nhập bằng ¥ được đổi ra VND để tính tổng. Đổi tỷ giá chỉ áp dụng cho khoản nhập sau đó', `<label class="fxin"><span>1 ¥ =</span><input class="inp" inputmode="numeric" data-fxrate value="${cnyRate().toLocaleString('vi-VN')}" aria-label="Tỷ giá Nhân dân tệ"><span>₫</span></label>`)}</div>
     ${isNative ? `<div class="set-h">Nhập liệu</div><div class="set-group">
       ${row('vibrate', 'Độ mạnh rung khi bấm phím số', 'Kéo về 0 để tắt rung. 100% mạnh như bàn phím MonKey', `<div class="hlv"><input type="range" min="0" max="100" step="5" value="${hapticLevel()}" data-hlv aria-label="Độ mạnh rung"><b data-hlvv>${hapticLevel() ? hapticLevel() + '%' : 'Tắt'}</b></div>`)}</div>` : ''}
     <div class="set-h">Nhắc nhở</div><div class="set-group">
@@ -96,6 +99,15 @@ export function wireSettings(root) {
     show();
     hl.oninput = show;
     hl.onchange = () => { setHapticLevel(hl.value); haptic('click'); };
+  }
+  const fr = $('[data-fxrate]');
+  if (fr) {
+    fr.oninput = () => { const n = fr.value.replace(/\D/g, '').slice(0, 7); fr.value = n ? (+n).toLocaleString('vi-VN') : ''; };
+    fr.onchange = () => {
+      const n = +fr.value.replace(/\D/g, '');
+      if (!n) { fr.value = cnyRate().toLocaleString('vi-VN'); toast('Tỷ giá phải lớn hơn 0'); return; }
+      fr.value = setCnyRate(n).toLocaleString('vi-VN'); toast(`Đã lưu tỷ giá: 1 ¥ = ${fr.value} ₫`);
+    };
   }
   const rt = $('[data-rtime]'), rg = $('[data-rtoggle]');
   const saveR = async (ask) => { const ok = await applyReminder({ enabled: rg.checked, time: rt.value || '20:00' }, ask); if (rg.checked && !ok && isNative) toast('Hãy cho phép app gửi thông báo trong Cài đặt Android'); };

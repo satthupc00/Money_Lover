@@ -5,6 +5,7 @@ import { store, gById, tops, kids, flatTree, addTx, updateTx, deleteTx, debts } 
 import { I } from '../icons.js';
 import { esc, fmt, ymd, dkey, dmy, parseYmd, WD } from '../util.js';
 import { haptic } from '../haptic.js';
+import { cnyRate, lastCur, setLastCur, fmtCny, isCny } from '../currency.js';
 import { tile, dialog, sheet, toast, confirmBox, placeTabs, forgetTab } from './common.js';
 
 const WDL = ['Chủ nhật', 'Thứ hai', 'Thứ ba', 'Thứ tư', 'Thứ năm', 'Thứ sáu', 'Thứ bảy'];
@@ -25,9 +26,9 @@ function collect(ts, keyf) {
   }
   return [...m.values()].filter((e) => gById(e.t.groupId)).sort((a, b) => b.c - a.c || b.t.date.localeCompare(a.t.date));
 }
-function amtHits(v, type) {
+function amtHits(v, type, cur = 'VND') {
   if (!v) return null;
-  const ts = store.tx.filter((t) => t.amount === v && t.type === type);
+  const ts = store.tx.filter((t) => t.type === type && (cur === 'CNY' ? isCny(t) && +t.orig === v : !isCny(t) && t.amount === v));
   if (ts.length < 3) return null;
   const items = collect(ts, (t) => t.groupId + '|' + t.note).slice(0, 5);
   return items.length ? { total: ts.length, items } : null;
@@ -59,26 +60,29 @@ const ddHtml = (head, items) => `<div class="dd" role="listbox">${items.map(({ t
 }).join('')}</div>`;
 
 // số tiền hay dùng gần đây (chip nhanh trên bàn phím)
-function quickAmounts(type) {
-  const c = new Map();
-  const recent = store.tx.filter((t) => t.type === type).sort((a, b) => b.date.localeCompare(a.date)).slice(0, 300);
-  for (const t of recent) c.set(t.amount, (c.get(t.amount) || 0) + 1);
+function quickAmounts(type, cur = 'VND') {
+  const c = new Map(), cn = cur === 'CNY';
+  const recent = store.tx.filter((t) => t.type === type && isCny(t) === cn).sort((a, b) => b.date.localeCompare(a.date)).slice(0, 300);
+  for (const t of recent) { const v = cn ? +t.orig : t.amount; c.set(v, (c.get(v) || 0) + 1); }
   return [...c].sort((a, b) => b[1] - a[1]).slice(0, 8).map(([v]) => v);
 }
 
 // ---- bàn phím tính toán: + − × ÷
 const OPS = { '+': (a, b) => a + b, '−': (a, b) => a - b, '×': (a, b) => a * b, '÷': (a, b) => (b ? a / b : a) };
-function evalExpr(e) {
-  const tok = e.match(/\d+|[+−×÷]/g) || [];
+// dec: nhập ¥ được có số lẻ (tối đa 2 chữ số sau dấu phẩy); VND làm tròn đồng
+function evalExpr(e, dec) {
+  const tok = e.match(/\d+(?:\.\d*)?|\.\d+|[+−×÷]/g) || [];
   const nums = [], ops = [];
   for (const t of tok) (/\d/.test(t) ? nums : ops).push(/\d/.test(t) ? +t : t);
   if (!nums.length) return 0;
   // nhân chia trước
   const n2 = [nums[0]], o2 = [];
   ops.slice(0, nums.length - 1).forEach((o, i) => { if (o === '×' || o === '÷') n2.push(OPS[o](n2.pop(), nums[i + 1])); else { o2.push(o); n2.push(nums[i + 1]); } });
-  return Math.round(o2.reduce((acc, o, i) => OPS[o](acc, n2[i + 1]), n2[0]));
+  const r = o2.reduce((acc, o, i) => OPS[o](acc, n2[i + 1]), n2[0]);
+  return dec ? Math.round(r * 100) / 100 : Math.round(r);
 }
-const prettyExpr = (e) => e.replace(/\d+/g, (d) => (+d).toLocaleString('vi-VN')).replace(/([+−×÷])/g, ' $1 ');
+// số lẻ hiện dấu phẩy kiểu Việt Nam: 12.5 -> "12,5"
+const prettyExpr = (e) => e.replace(/(\d+)(\.\d*)?/g, (m, a, b) => (+a).toLocaleString('vi-VN') + (b ? ',' + b.slice(1) : '')).replace(/([+−×÷])/g, ' $1 ');
 
 // ---- chọn nhóm
 export function pickGroup(type, current, compact) {
@@ -119,18 +123,23 @@ export function pickGroup(type, current, compact) {
 
 export function openTxForm(tx, { compact = false, date, preset } = {}) {
   const st = tx
-    ? { type: tx.type, expr: String(tx.amount), note: tx.note || '', groupId: tx.groupId, date: tx.date, debt: !!tx.debt, person: tx.person || '' }
-    : { type: 'exp', expr: '', note: '', groupId: '', date: date || ymd(), debt: false, person: '' };
+    ? { type: tx.type, expr: String(isCny(tx) ? tx.orig : tx.amount), note: tx.note || '', groupId: tx.groupId, date: tx.date, debt: !!tx.debt, person: tx.person || '', cur: isCny(tx) ? 'CNY' : 'VND' }
+    : { type: 'exp', expr: '', note: '', groupId: '', date: date || ymd(), debt: false, person: '', cur: preset ? 'VND' : lastCur() };
+  // sửa khoản ¥ cũ: giữ tỷ giá lúc nhập; khoản mới dùng tỷ giá trong Cài đặt
+  const fx = isCny(tx) && +tx.fx > 0 ? +tx.fx : cnyRate();
+  const cny = () => st.cur === 'CNY';
   // mở sẵn từ bảng nợ (vd "Thu nợ K"): khoản thu trả nợ, điền sẵn tên + số còn nợ
   if (!tx && preset) { st.type = preset.type || st.type; st.debt = !!preset.debt; st.person = preset.person || ''; if (preset.amount > 0) st.expr = String(preset.amount); }
-  const amount = () => evalExpr(st.expr);
+  const amount = () => evalExpr(st.expr, cny());
+  const toVnd = (v) => (cny() ? Math.round(v * fx) : v);
   const title = tx ? 'Sửa giao dịch' : 'Thêm giao dịch';
   const body = `
     <div class="tf-head">${compact ? '<button type="button" class="icb" data-x title="Đóng" aria-label="Đóng">' + I('x') + '</button>' : ''}<h3>${title}</h3><div class="spacer"></div>${tx ? `<button type="button" class="icb" data-del title="Xoá giao dịch" aria-label="Xoá giao dịch">${I('trash-2')}</button>` : ''}</div>
     <div class="seg2" role="tablist" data-tabkey="txtype"><span class="ind"></span><button type="button" data-type="exp">Khoản chi</button><button type="button" data-type="inc">Khoản thu</button></div>
     <div class="tf">
-      <div class="tf-row ddwrap"><span class="tf-ic cur">VND</span>
-        ${compact ? '<div class="tf-amt" data-amtview aria-live="polite"></div>' : '<input id="txAmt" class="tf-amt" inputmode="numeric" placeholder="0" autocomplete="off">'}
+      <div class="tf-row ddwrap tf-amtrow"><button type="button" class="tf-ic cur" data-cur title="Đổi loại tiền: VND / Nhân dân tệ (¥)" aria-label="Đổi loại tiền"><b data-curlbl>VND</b>${I('arrow-left-right')}</button>
+        ${compact ? '<div class="tf-amt" data-amtview aria-live="polite"></div>' : '<input id="txAmt" class="tf-amt" inputmode="decimal" placeholder="0" autocomplete="off">'}
+        <span class="fxline" data-fxline></span>
         <div data-dd-amt></div></div>
       <div class="tf-row ddwrap tf-debt" data-debtrow><span class="tf-ic">${I('hand-coins')}</span>
         <span class="dbt-off" data-debtoff><b data-dlbl></b><small data-dhint></small></span>
@@ -164,7 +173,7 @@ export function openTxForm(tx, { compact = false, date, preset } = {}) {
     el.dataset.tone = st.type;
     placeTabs(el);
     const q = el.querySelector('[data-quick]');
-    if (q) q.innerHTML = quickAmounts(st.type).map((v) => `<button type="button" class="chip txt" data-qa="${v}">${fmt(v)}</button>`).join('');
+    if (q) q.innerHTML = quickAmounts(st.type, st.cur).map((v) => `<button type="button" class="chip txt" data-qa="${v}">${cny() ? fmtCny(v) : fmt(v)}</button>`).join('');
   };
   // ghi nợ (khoản chi) / trả nợ (khoản thu): không tính vào tổng chi / thu, chỉ cộng trừ vào nợ còn lại của người đó
   const drawDebt = () => {
@@ -207,15 +216,32 @@ export function openTxForm(tx, { compact = false, date, preset } = {}) {
     el.querySelector('[data-glabel]').innerHTML = g ? `<b>${esc(g.name)}</b>${p ? `<small>${esc(p.name)}</small>` : ''}` : '<span class="ph">Chọn nhóm</span>';
   };
   const drawAmt = () => {
-    if (amtIn) { const v = amount(); if (document.activeElement !== amtIn || !v) amtIn.value = v ? v.toLocaleString('vi-VN') : ''; return; }
+    const v = amount();
+    el.querySelector('[data-fxline]').innerHTML = cny() ? `<b>≈ ${fmt(toVnd(v))} ₫</b><small>1 ¥ = ${fmt(fx)} ₫</small>` : '';
+    if (amtIn) { if (document.activeElement !== amtIn || !v) amtIn.value = v ? v.toLocaleString('vi-VN', cny() ? { maximumFractionDigits: 2, useGrouping: false } : {}) : ''; return; }
     amtView.innerHTML = st.expr ? prettyExpr(st.expr) : '0';
+  };
+  // VND <-> ¥: giữ nguyên con số đang gõ, chỉ đổi loại tiền (bỏ số lẻ khi về VND)
+  const drawCur = () => {
+    el.querySelector('[data-curlbl]').textContent = cny() ? '¥ CNY' : 'VND';
+    el.classList.toggle('is-cny', cny());
+    const k = el.querySelector('.keypad [data-k="000"], .keypad [data-k="."]');
+    if (k) { k.dataset.k = cny() ? '.' : '000'; k.textContent = cny() ? ',' : '000'; k.title = cny() ? 'Dấu phẩy (số lẻ)' : ''; }
+    if (amtIn) amtIn.placeholder = cny() ? '0 ¥' : '0';
+  };
+  const setCur = (c) => {
+    if (st.cur === c) return;
+    st.cur = c; setLastCur(c);
+    if (c === 'VND' && /\./.test(st.expr)) st.expr = String(amount() || '');
+    close(); drawCur(); drawType(); drawAmt();
+    toast(c === 'CNY' ? `Nhập bằng Nhân dân tệ · 1 ¥ = ${fmt(fx)} ₫` : 'Nhập bằng VND');
   };
   const drawDate = () => { el.querySelector('[data-dlabel]').textContent = dateLabel(st.date); dateIn.value = st.date; };
   let typingT = 0;
   const close = () => { clearTimeout(typingT); dA.innerHTML = ''; dN.innerHTML = ''; dP.innerHTML = ''; hits = null; hi = -1; };
   // đang gõ thì ẩn gợi ý; ngừng gõ 1 giây mới hiện
   const afterTyping = (show) => { close(); typingT = setTimeout(show, 1000); };
-  const showA = () => { dN.innerHTML = ''; const v = /[+−×÷]/.test(st.expr) ? 0 : amount(); const r = amtHits(v, st.type); hits = r?.items || null; hi = -1; dA.innerHTML = r ? ddHtml(`Số tiền này bạn đã nhập ${r.total} lần`, r.items) : ''; };
+  const showA = () => { dN.innerHTML = ''; const v = /[+−×÷]/.test(st.expr) ? 0 : amount(); const r = amtHits(v, st.type, st.cur); hits = r?.items || null; hi = -1; dA.innerHTML = r ? ddHtml(`Số tiền này bạn đã nhập ${r.total} lần`, r.items) : ''; };
   const showN = () => { dA.innerHTML = ''; const r = noteHits(note.value, st.type); hits = r?.items || null; hi = -1; dN.innerHTML = r ? ddHtml('Ghi chú bạn đã dùng', r.items) : ''; };
   const pick = (i, fromNote) => {
     const t = hits?.[i]?.t;
@@ -223,7 +249,7 @@ export function openTxForm(tx, { compact = false, date, preset } = {}) {
     st.note = t.note; note.value = t.note;
     if (hits[i].only) { close(); return; }
     st.type = t.type; st.groupId = t.groupId;
-    if (fromNote || !amount()) st.expr = String(t.amount);
+    if (fromNote || !amount()) { st.cur = isCny(t) ? 'CNY' : 'VND'; st.expr = String(isCny(t) ? t.orig : t.amount); drawCur(); }
     close(); drawType(); drawGroup(); drawAmt();
   };
   const chooseGroup = async () => {
@@ -238,6 +264,7 @@ export function openTxForm(tx, { compact = false, date, preset } = {}) {
     const ty = e.target.closest('[data-type]');
     if (ty) { if (st.type !== ty.dataset.type) { close(); st.type = ty.dataset.type; const g = gById(st.groupId); if (g && g.type !== st.type) st.groupId = ''; drawType(); drawGroup(); drawDebt(); guessGroup(); } return; }
     if (e.target.closest('[data-pickgroup]')) { chooseGroup(); return; }
+    if (e.target.closest('[data-cur]')) { setCur(cny() ? 'VND' : 'CNY'); return; }
     const ds = e.target.closest('[data-dshift]');
     if (ds) { const d = parseYmd(st.date); d.setDate(d.getDate() + +ds.dataset.dshift); st.date = ymd(d); drawDate(); return; }
     const qa = e.target.closest('[data-qa]');
@@ -258,12 +285,27 @@ export function openTxForm(tx, { compact = false, date, preset } = {}) {
     if (k === 'del') x = x.slice(0, -1);
     else if (k === 'C') x = '';
     else if (k === '=') x = String(amount() || '');
-    else if (/[+−×÷]/.test(k)) { if (!x) return; x = /[+−×÷]$/.test(x) ? x.slice(0, -1) + k : x + k; }
-    else { const last = x.match(/\d*$/)[0]; if (last.length >= 12) return; x = (last === '0' ? x.slice(0, -1) : x) + k; if (/(^|[+−×÷])0+\d/.test(x)) x = x.replace(/(^|[+−×÷])0+(\d)/g, '$1$2'); }
+    else if (/[+−×÷]/.test(k)) { if (!x || x.endsWith('.')) return; x = /[+−×÷]$/.test(x) ? x.slice(0, -1) + k : x + k; }
+    else if (k === '.') { if (!cny()) return; const last = x.match(/[\d.]*$/)[0]; if (last.includes('.')) return; x += last ? '.' : '0.'; }
+    else {
+      const last = x.match(/[\d.]*$/)[0];
+      if (last.includes('.') ? last.split('.')[1].length >= 2 : last.length >= 12) return;
+      x = (last === '0' ? x.slice(0, -1) : x) + k;
+      if (/(^|[+−×÷])0+\d/.test(x)) x = x.replace(/(^|[+−×÷])0+(\d)/g, '$1$2');
+    }
     st.expr = x; drawAmt(); afterTyping(showA);
   };
   if (amtIn) {
-    amtIn.addEventListener('input', () => { st.expr = String(parseInt(amtIn.value.replace(/\D/g, ''), 10) || ''); amtIn.value = st.expr ? (+st.expr).toLocaleString('vi-VN') : ''; afterTyping(showA); });
+    amtIn.addEventListener('input', () => {
+      if (cny()) {
+        // ¥: cho gõ số lẻ bằng dấu phẩy hoặc chấm, tối đa 2 chữ số sau dấu
+        const m = amtIn.value.replace(/[^\d.,]/g, '').replace(',', '.').match(/^(\d{0,9})(\.\d{0,2})?/);
+        const a = m ? m[1].replace(/^0+(?=\d)/, '') : '', b = m?.[2] || '';
+        st.expr = a || b ? (a || '0') + b : '';
+        amtIn.value = st.expr.replace('.', ',');
+      } else { st.expr = String(parseInt(amtIn.value.replace(/\D/g, ''), 10) || ''); amtIn.value = st.expr ? (+st.expr).toLocaleString('vi-VN') : ''; }
+      drawAmt(); afterTyping(showA);
+    });
   }
   note.addEventListener('input', () => { st.note = note.value; afterTyping(showN); });
   // chỉ hiện gợi ý khi đang gõ, không tự bật lúc mở bảng / chuyển ô
@@ -291,7 +333,7 @@ export function openTxForm(tx, { compact = false, date, preset } = {}) {
     }
     if (!amtIn && document.activeElement !== note) {
       const map = { '/': '÷', '*': '×', '-': '−', '+': '+', Backspace: 'del', '=': '=' };
-      if (/^\d$/.test(e.key)) key(e.key); else if (map[e.key]) { e.preventDefault(); key(map[e.key]); }
+      if (/^\d$/.test(e.key)) key(e.key); else if (e.key === ',' || e.key === '.') key('.'); else if (map[e.key]) { e.preventDefault(); key(map[e.key]); }
     }
   });
 
@@ -306,7 +348,9 @@ export function openTxForm(tx, { compact = false, date, preset } = {}) {
     st.person = person.value.trim().replace(/\s+/g, ' ');
     if (st.debt && !st.person) { toast(st.type === 'inc' ? 'Hãy ghi tên người trả nợ' : 'Hãy ghi tên người nợ'); person.focus(); return; }
     if (!st.groupId || !gById(st.groupId)) { toast('Hãy chọn nhóm'); chooseGroup(); return; }
-    const data = { amount: v, type: st.type, groupId: st.groupId, note: st.note, date: st.date };
+    const data = { amount: toVnd(v), type: st.type, groupId: st.groupId, note: st.note, date: st.date };
+    if (cny()) Object.assign(data, { cur: 'CNY', orig: v, fx });
+    else if (isCny(tx)) Object.assign(data, { cur: null, orig: null, fx: null });
     if (st.debt) Object.assign(data, { debt: st.type === 'inc' ? 'repay' : 'lend', person: st.person });
     else if (tx?.debt) Object.assign(data, { debt: null, person: null });
     if (tx) { updateTx(tx.id, data); toast('Đã lưu thay đổi'); }
@@ -326,7 +370,7 @@ export function openTxForm(tx, { compact = false, date, preset } = {}) {
     }
   };
 
-  forgetTab('txtype'); drawType(); drawGroup(); drawAmt(); drawDate(); drawDebt();
+  forgetTab('txtype'); drawCur(); drawType(); drawGroup(); drawAmt(); drawDate(); drawDebt();
   if (st.debt && !st.groupId) guessGroup();
   if (amtIn) setTimeout(() => amtIn.focus(), 60);
   return box;

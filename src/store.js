@@ -140,10 +140,11 @@ function apply(ops) {
 
 const now = () => Date.now();
 
-export function addTx({ amount, type, groupId, note, date, debt, person }) {
+export function addTx({ amount, type, groupId, note, date, debt, person, cur, orig, fx }) {
   const id = newId();
   const d = { amount: Math.round(amount), type, groupId, note: note || '', date, createdAt: now(), updatedAt: now() };
   if (debt) { d.debt = debt; d.person = person; }
+  if (cur === 'CNY') { d.cur = cur; d.orig = orig; d.fx = fx; }
   apply([{ type: 'set', col: 'tx', id, data: d }]);
   return id;
 }

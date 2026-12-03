@@ -2,6 +2,7 @@
 import { store, gById, groupIds, reorderTx, counted, debts, debtLeft } from '../store.js';
 import { view, setView, ui } from '../state.js';
 import { I } from '../icons.js';
+import { fmtCny, isCny } from '../currency.js';
 import { fmt, vnd, esc, ymd, shortM, daysIn } from '../util.js';
 import { tile, sheet, dialog } from './common.js';
 
@@ -101,7 +102,7 @@ export function openDebts(openTx, compact) {
 export const txRow = (t) => {
   const g = gById(t.groupId) || { name: 'Nhóm đã xoá', icon: 'receipt', color: 'brown' };
   const sub = [t.note, t.exclude ? 'không tính vào báo cáo' : ''].filter(Boolean).join(' · ');
-  return `<button type="button" class="tx ${t.debt ? 'isdebt' : ''}" data-tx="${t.id}">${tile(g, 44)}<div class="t"><div>${esc(g.name)}</div>${sub || t.debt ? `<small>${debtTag(t)}${esc(sub)}</small>` : ''}</div><div class="amt num ${t.type === 'inc' ? 'inc' : 'exp'}">${vnd(t.amount)}</div></button>`;
+  return `<button type="button" class="tx ${t.debt ? 'isdebt' : ''}" data-tx="${t.id}">${tile(g, 44)}<div class="t"><div>${esc(g.name)}</div>${sub || t.debt ? `<small>${debtTag(t)}${esc(sub)}</small>` : ''}</div><div class="amt num ${t.type === 'inc' ? 'inc' : 'exp'}">${vnd(t.amount)}${isCny(t) ? `<small class="fxo">${fmtCny(t.orig)}</small>` : ''}</div></button>`;
 };
 
 // trong 1 ngày: theo thứ tự người dùng đã kéo (pos); giao dịch mới chưa có pos nằm trên cùng, mới nhất trước
