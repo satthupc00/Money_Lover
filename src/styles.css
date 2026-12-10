@@ -878,7 +878,7 @@ html[data-theme=gray] .dayblk.sun .dayhd { background: #FDE3E3; }
   .dstat > div:first-child small { grid-area: s; }
   .dstat > div:first-child b { grid-area: v; font-size: 24px; }
 }
-/* chọn nhóm: hàng "Hay dùng" */
+/* chọn nhóm: hàng "Gần đây" */
 .gpicklist .pg-sec { display: flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 800; color: var(--muted); padding: 6px 8px 2px; }
 .gpicklist .pg-sec .lc { width: 16px; height: 16px; color: var(--muted); }
 .favgrid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; padding: 2px 2px 6px; }

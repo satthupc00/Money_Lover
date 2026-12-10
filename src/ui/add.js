@@ -88,14 +88,15 @@ const prettyExpr = (e) => e.replace(/(\d+)(\.\d*)?/g, (m, a, b) => (+a).toLocale
 export function pickGroup(type, current, compact) {
   return new Promise((resolve) => {
     const list = () => flatTree(type);
-    // nhóm hay dùng: đếm giao dịch, giao dịch càng gần đây càng nặng ký (cứ 30 ngày giảm một nửa)
-    const use = new Map(), today = Date.now();
+    // nhóm gần đây: lần cuối nhập vào nhóm (giờ bấm Lưu), nhập gần nhất lên đầu.
+    // giao dịch nhập từ file Money Lover cũ có giờ tạo = lúc nhập file nên dùng ngày giao dịch thay thế
+    const use = new Map();
     for (const t of store.tx) {
       if (t.type !== type || !t.groupId || !t.date) continue;
-      const age = Math.max(0, (today - new Date(t.date).getTime()) / 864e5);
-      use.set(t.groupId, (use.get(t.groupId) || 0) + Math.pow(0.5, age / 30));
+      const at = (!t.src && t.createdAt) || parseYmd(t.date).getTime();
+      if (at > (use.get(t.groupId) || 0)) use.set(t.groupId, at);
     }
-    const fav = [...use].filter(([id, v]) => gById(id) && v >= 0.5).sort((a, b) => b[1] - a[1]).slice(0, 8).map(([id]) => gById(id));
+    const fav = [...use].filter(([id]) => gById(id)).sort((a, b) => b[1] - a[1]).slice(0, 8).map(([id]) => gById(id));
     const html = `<h3 class="pg-h">${I('folder-tree')}Chọn nhóm ${type === 'inc' ? 'thu' : 'chi'}</h3>
       <div class="pg-tools"><input class="inp" id="gq" placeholder="Tìm nhóm" autocomplete="off"><button type="button" class="btn primary" data-newg>${I('plus')}Tạo nhóm mới</button></div><div class="pick gpicklist"></div>
       ${compact ? '' : '<div class="actions"><button class="btn" type="button" data-x>Huỷ</button></div>'}`;
@@ -106,7 +107,7 @@ export function pickGroup(type, current, compact) {
       const s = dkey(q.value.trim());
       let rows = list().filter(({ g }) => !s || dkey(g.name).includes(s) || (g.parent && dkey(gById(g.parent)?.name).includes(s)));
       if (s) rows = rows.map((r, i) => [r, i]).sort((a, b) => (use.get(b[0].g.id) || 0) - (use.get(a[0].g.id) || 0) || a[1] - b[1]).map(([r]) => r);
-      const favHtml = !s && fav.length ? `<div class="pg-sec">${I('star')}Hay dùng</div><div class="favgrid">${fav.map((g) => `<button type="button" class="fav ${g.id === current ? 'on' : ''}" data-t="${g.id}" title="${esc(g.name)}">${tile(g, 40)}<span>${esc(g.name)}</span></button>`).join('')}</div><div class="pg-sec">${I('folder-tree')}Tất cả nhóm</div>` : '';
+      const favHtml = !s && fav.length ? `<div class="pg-sec">${I('history')}Gần đây</div><div class="favgrid">${fav.map((g) => `<button type="button" class="fav ${g.id === current ? 'on' : ''}" data-t="${g.id}" title="${esc(g.name)}">${tile(g, 40)}<span>${esc(g.name)}</span></button>`).join('')}</div><div class="pg-sec">${I('folder-tree')}Tất cả nhóm</div>` : '';
       out.innerHTML = favHtml + rows.map(({ g, depth }) => `<button type="button" class="${depth && !s ? 'child d' + depth : ''} ${g.id === current ? 'on' : ''}" data-t="${g.id}">${tile(g, depth ? 34 : 40)}<span>${esc(g.name)}${s && g.parent ? `<small> · ${esc(gById(g.parent).name)}</small>` : ''}</span>${g.id === current ? I('check') : ''}</button>`).join('') || '<p>Không có nhóm nào khớp.</p>';
       out.querySelectorAll('[data-t]').forEach((b) => (b.onclick = () => { done = true; resolve(b.dataset.t); box.close(); }));
     };
