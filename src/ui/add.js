@@ -53,7 +53,8 @@ function noteHits(q, type) {
   }
   return items.length ? { items } : null;
 }
-const ddHtml = (head, items) => `<div class="dd" role="listbox">${items.map(({ t, c, only }, i) => {
+// tiêu đề gợi ý có nút X để tắt nhanh (dính trên cùng khi cuộn danh sách)
+const ddHtml = (head, items) => `<div class="dd" role="listbox"><div class="dd-h"><span>${esc(head)}</span><button type="button" class="ddx" data-ddx title="Tắt gợi ý" aria-label="Tắt gợi ý">${I('x')}</button></div>${items.map(({ t, c, only }, i) => {
   if (only) return `<button type="button" role="option" class="only" data-pick="${i}"><span class="ddnote">${I('notebook-pen')}</span><span class="t"><b>${esc(t.note)}</b><small>Chỉ dùng ghi chú</small></span></button>`;
   const g = gById(t.groupId);
   return `<button type="button" role="option" data-pick="${i}">${tile(g, 36)}<span class="t"><b>${esc(t.note || g.name)}</b><small>${esc(g.name)}${c > 1 ? ' · đã dùng ' + c + ' lần' : ''}</small></span><span class="meta"><b class="${t.type === 'inc' ? 'inc' : ''}">${fmt(t.amount)} ₫</b>${dmy(t.date)}</span></button>`;
@@ -87,7 +88,10 @@ const prettyExpr = (e) => e.replace(/(\d+)(\.\d*)?/g, (m, a, b) => (+a).toLocale
 // ---- chọn nhóm
 export function pickGroup(type, current, compact) {
   return new Promise((resolve) => {
-    const list = () => flatTree(type);
+    // "Tất cả nhóm": nhóm cha / con xếp theo lần nhập gần nhất (tính cả nhóm con), nhóm chưa dùng giữ thứ tự cũ ở cuối
+    const recent = (g) => Math.max(use.get(g.id) || 0, ...kids(g.id).map(recent));
+    const byRecent = (arr) => arr.map((g, i) => [g, recent(g), i]).sort((a, b) => b[1] - a[1] || a[2] - b[2]).map(([g]) => g);
+    const list = () => { const out = []; const walk = (g, d) => { out.push({ g, depth: d }); byRecent(kids(g.id)).forEach((k) => walk(k, d + 1)); }; byRecent(tops(type)).forEach((t) => walk(t, 0)); return out; };
     // nhóm gần đây: lần cuối nhập vào nhóm (giờ bấm Lưu), nhập gần nhất lên đầu.
     // giao dịch nhập từ file Money Lover cũ có giờ tạo = lúc nhập file nên dùng ngày giao dịch thay thế
     const use = new Map();
@@ -264,6 +268,9 @@ export function openTxForm(tx, { compact = false, date, preset } = {}) {
     if (p) { pick(+p.dataset.pick, !!p.closest('[data-dd-note]')); return; }
     const ty = e.target.closest('[data-type]');
     if (ty) { if (st.type !== ty.dataset.type) { close(); st.type = ty.dataset.type; const g = gById(st.groupId); if (g && g.type !== st.type) st.groupId = ''; drawType(); drawGroup(); drawDebt(); guessGroup(); } return; }
+    if (e.target.closest('[data-ddx]')) { close(); return; }
+    // chạm vào số tiền: đang mở gợi ý thì tắt, đang tắt thì mở lại
+    if (e.target.closest('[data-amtview]')) { if (dA.innerHTML) close(); else showA(); return; }
     if (e.target.closest('[data-pickgroup]')) { chooseGroup(); return; }
     if (e.target.closest('[data-cur]')) { setCur(cny() ? 'VND' : 'CNY'); return; }
     const ds = e.target.closest('[data-dshift]');

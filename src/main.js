@@ -54,6 +54,9 @@ async function boot() {
   if (isNative) {
     const { App } = await import('@capacitor/app');
     App.addListener('backButton', () => {
+      // nút Back: đang mở gợi ý thì chỉ tắt gợi ý, chưa đóng bảng nhập
+      const ddx = document.querySelector('#overlay .dd [data-ddx]');
+      if (ddx) { ddx.click(); return; }
       const ov = document.querySelector('#overlay > :last-child');
       if (ov) { ov.querySelector('[data-x]')?.click() || ov.click(); if (ov.isConnected) ov.remove(); return; }
       if (view.tab !== 'ledger') { setView({ tab: 'ledger' }); return; }
