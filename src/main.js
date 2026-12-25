@@ -1,7 +1,7 @@
 import './styles.css';
 import { initStore, subscribe, store } from './store.js';
 import { onView, view, setView } from './state.js';
-import { onUpd, checkUpdate } from './updater.js';
+import { onUpd } from './updater.js';
 import { applyReminder, getReminder, onReminderTap } from './reminder.js';
 import { runLock } from './lock.js';
 import { isNative, isElectron } from './platform.js';
@@ -67,6 +67,5 @@ async function boot() {
       if (upd.needPerm && upd.status === 'ready') { upd.needPerm = false; installUpdate(); }
     });
   }
-  setTimeout(checkUpdate, 2500);
 }
 boot();

@@ -33,7 +33,7 @@ npm run electron       # chạy app PC (cần tải Electron)
 npm run android:sync   # build web rồi chép vào dự án Android (android/)
 ```
 
-Phát hành bản mới: tăng `version` trong `package.json`, sửa `RELEASE_NOTES.md`, rồi push. GitHub Actions sẽ build APK + file cài Windows và tự đăng bản `vX.Y.Z` lên Releases nếu version đó chưa có; app tự phát hiện bản mới qua nút "Kiểm tra bản cập nhật".
+Phát hành bản mới: tăng `version` trong `package.json`, ghi thay đổi vào `release-notes.json` (gốc repo, không đóng gói vào app), rồi push. GitHub Actions sẽ build APK + file cài Windows và tự đăng bản `vX.Y.Z` lên Releases (mô tả tạo từ `release-notes.json`) nếu version đó chưa có. App không tự kiểm tra bản mới: chỉ khi người dùng bấm nút "Kiểm tra bản cập nhật".
 
 Cấu trúc:
 

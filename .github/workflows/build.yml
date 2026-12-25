@@ -84,12 +84,15 @@ jobs:
       - uses: actions/download-artifact@v4
         if: steps.ver.outputs.new == 'true'
         with: { path: dist-release, merge-multiple: true }
+      - name: Ghi chú phát hành (từ release-notes.json)
+        if: steps.ver.outputs.new == 'true'
+        run: node scripts/release-body.cjs > RELEASE_BODY.md
       - uses: softprops/action-gh-release@v2
         if: steps.ver.outputs.new == 'true'
         with:
           tag_name: ${{ steps.ver.outputs.tag }}
           target_commitish: ${{ github.sha }}
           name: Mon Money Lover ${{ steps.ver.outputs.tag }}
-          body_path: RELEASE_NOTES.md
+          body_path: RELEASE_BODY.md
           make_latest: true
           files: dist-release/*

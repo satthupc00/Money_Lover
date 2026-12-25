@@ -1,0 +1,10 @@
+{
+  "version": "1.0.36",
+  "date": "2026-12-25",
+  "new": [],
+  "improved": [
+    "App không tự kiểm tra bản mới khi mở nữa, chỉ kiểm tra khi bạn bấm nút Kiểm tra bản cập nhật.",
+    "Bảng cập nhật gọn hơn: chỉ hiện số bản mới, thanh tải % và nút cài đặt."
+  ],
+  "fixed": []
+}
