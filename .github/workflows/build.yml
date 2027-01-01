@@ -92,7 +92,7 @@ jobs:
         with:
           tag_name: ${{ steps.ver.outputs.tag }}
           target_commitish: ${{ github.sha }}
-          name: Mon Money Lover ${{ steps.ver.outputs.tag }}
+          name: M Money Lover ${{ steps.ver.outputs.tag }}
           body_path: RELEASE_BODY.md
           make_latest: true
           files: dist-release/*

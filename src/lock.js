@@ -41,8 +41,8 @@ async function bioAuth() {
   if (!w) return false;
   try {
     await w.B.authenticate({
-      reason: 'Mở khoá Mon Money Lover', cancelTitle: 'Dùng mã PIN',
-      androidTitle: 'Mở khoá Mon Money Lover', androidSubtitle: 'Chạm vân tay vào cảm biến', androidConfirmationRequired: false,
+      reason: 'Mở khoá M Money Lover', cancelTitle: 'Dùng mã PIN',
+      androidTitle: 'Mở khoá M Money Lover', androidSubtitle: 'Chạm vân tay vào cảm biến', androidConfirmationRequired: false,
       allowDeviceCredential: false,
     });
     return true;
@@ -181,14 +181,14 @@ export function runLock(root) {
       const c = lockCfg();
       if (usePin) {
         pinPad(root, {
-          title: 'Nhập mã PIN', sub: c.bio ? 'Hoặc chạm biểu tượng vân tay' : 'Mon Money Lover đang khoá', fp: !!c.bio, extra: forgotLink,
+          title: 'Nhập mã PIN', sub: c.bio ? 'Hoặc chạm biểu tượng vân tay' : 'M Money Lover đang khoá', fp: !!c.bio, extra: forgotLink,
           onEnter: async (v) => ((await check(v)) ? (done(), true) : 'Sai mã PIN, thử lại nhé'),
         });
         const f = root.querySelector('[data-fp]');
         if (f) f.onclick = async () => { if (await bioAuth()) done(); };
       } else {
         passForm(root, {
-          title: 'Mon Money Lover đang khoá', sub: 'Gõ mã khoá rồi bấm Enter.', extra: forgotLink,
+          title: 'M Money Lover đang khoá', sub: 'Gõ mã khoá rồi bấm Enter.', extra: forgotLink,
           onSubmit: async (v) => ((await check(v)) ? (done(), true) : 'Sai mã khoá, thử lại nhé'),
         });
       }

@@ -1,7 +1,7 @@
 {
   "name": "mon-money-lover",
-  "productName": "Mondiro Mon Money Lover",
-  "version": "1.0.37",
+  "productName": "M Money Lover",
+  "version": "1.0.38",
   "description": "Ghi chi tiêu, thu nhập · đồng bộ PC và điện thoại",
   "author": "Mondiro",
   "license": "UNLICENSED",
@@ -37,7 +37,7 @@
   },
   "build": {
     "appId": "com.mondiro.monmoneylover",
-    "productName": "Mondiro Mon Money Lover",
+    "productName": "M Money Lover",
     "artifactName": "MonMoneyLover-Setup-${version}.${ext}",
     "directories": {
       "output": "release",
@@ -52,13 +52,14 @@
       "target": [
         "nsis"
       ],
-      "icon": "build/icon.ico"
+      "icon": "build/icon.ico",
+      "executableName": "Mondiro Mon Money Lover"
     },
     "nsis": {
       "oneClick": false,
       "allowToChangeInstallationDirectory": true,
       "perMachine": false,
-      "shortcutName": "Mondiro Mon Money Lover"
+      "shortcutName": "M Money Lover"
     },
     "publish": [
       {

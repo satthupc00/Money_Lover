@@ -6,7 +6,7 @@ const root = path.join(__dirname, '..');
 const n = JSON.parse(fs.readFileSync(path.join(root, 'release-notes.json'), 'utf8'));
 const v = require(path.join(root, 'package.json')).version;
 const sec = (k, t) => (n[k] && n[k].length ? `**${t}**\n${n[k].map((x) => `- ${x}`).join('\n')}\n\n` : '');
-process.stdout.write(`## Mon Money Lover ${v}
+process.stdout.write(`## M Money Lover ${v}
 
 **Tải về**
 - **Điện thoại Android:** \`MonMoneyLover-${v}.apk\`

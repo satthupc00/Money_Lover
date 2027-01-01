@@ -20,7 +20,7 @@ export async function applyReminder(r = getReminder(), ask = false) {
       notifications: [{
         id: 2000,
         title: 'Hôm nay bạn tiêu gì rồi?',
-        body: 'Mở Mon Money Lover để ghi lại chi tiêu hôm nay nhé.',
+        body: 'Mở M Money Lover để ghi lại chi tiêu hôm nay nhé.',
         schedule: { on: { hour, minute }, allowWhileIdle: true },
         extra: { action: 'add' },
       }],

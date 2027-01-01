@@ -1,9 +1,9 @@
 {
-  "version": "1.0.37",
-  "date": "2026-12-28",
-  "new": [
-    "Thư viện icon nhóm, mục A.I: thêm icon Tripo AI, Meshy AI và Higgsfield AI."
+  "version": "1.0.38",
+  "date": "2027-01-01",
+  "new": [],
+  "improved": [
+    "Đổi tên app thành M Money Lover, dữ liệu và cài đặt cũ giữ nguyên"
   ],
-  "improved": [],
   "fixed": []
 }

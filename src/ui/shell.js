@@ -61,7 +61,7 @@ function deskHtml() {
   else main = `<div class="bar"><h2 style="margin:0;font-size:21.5px;font-weight:800">Cài đặt</h2></div><div class="page settings scroll" data-key="set"><div>${settingsHtml()}</div></div>`;
   return `<div class="shell-desk desk">
     <header class="top"><div class="brand"><svg class="brand-icon" aria-hidden="true"><use href="#logo"/></svg>
-      <div><div class="brand-name"><span class="m">Mon</span> <span class="a">Money Lover</span> ${latestBadge()}</div></div></div>
+      <div><div class="brand-name"><span class="m">M</span> <span class="a">Money Lover</span> ${latestBadge()}</div></div></div>
       <div class="spacer"></div><div style="display:flex;gap:8px;align-items:center">
       ${syncDot()}
       <button class="btn" type="button" data-search title="Tìm giao dịch (Ctrl+F)">${I('search')}Tìm</button>${updButton(true)}

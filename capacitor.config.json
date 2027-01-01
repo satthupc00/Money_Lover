@@ -1,6 +1,6 @@
 {
   "appId": "com.mondiro.moneylover",
-  "appName": "Mon Money Lover",
+  "appName": "M Money Lover",
   "webDir": "dist",
   "android": {
     "allowMixedContent": false,

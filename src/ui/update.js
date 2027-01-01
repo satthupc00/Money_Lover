@@ -18,7 +18,7 @@ function body() {
         : `<button class="btn primary big" type="button" data-inst>${I('arrow-right')}Tải và cài đặt</button>`;
   return `<h3>${I('sparkles')}Có bản mới ${esc(upd.version)}</h3>
     <p>Bạn đang dùng bản ${APP_VERSION}. Dữ liệu được giữ nguyên khi cập nhật.</p>
-    ${upd.needPerm && isNative ? '<div class="upd-warn">Android cần bạn cho phép cài app từ Mon Money Lover: bật <b>"Cho phép từ nguồn này"</b> rồi quay lại, app sẽ tự mở trình cài.</div>' : ''}
+    ${upd.needPerm && isNative ? '<div class="upd-warn">Android cần bạn cho phép cài app từ M Money Lover: bật <b>"Cho phép từ nguồn này"</b> rồi quay lại, app sẽ tự mở trình cài.</div>' : ''}
     ${s === 'error' ? `<div class="upd-warn">${esc(upd.error)}</div>` : ''}
     ${isNative && upd.samsung && s !== 'error' ? `<div class="upd-tip">${I('shield-check')}<div><b>Máy Samsung:</b> nếu bị "Trình chặn tự động" chặn cài, bấm nút bên dưới → chọn <b>Trình chặn tự động</b> → tắt tạm → quay lại app bấm Cài đặt. Cài xong có thể bật lại.
       <button class="linkbtn" type="button" data-sec>${I('arrow-right')}Mở Bảo mật và quyền riêng tư</button></div></div>` : ''}

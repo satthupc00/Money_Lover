@@ -5,7 +5,7 @@ import { isElectron, isNative, APP_VERSION, REPO } from './platform.js';
 // plugin Android tự viết (android/.../ApkUpdaterPlugin.java): tải APK rồi mở trình cài
 const ApkUpdater = registerPlugin('ApkUpdater');
 
-export const upd = { status: 'idle', version: '', progress: 0, apkUrl: '', error: '', notes: '', needPerm: false, asked: false, samsung: false };
+export const upd = { status: 'idle', version: '', progress: 0, apkUrl: '', error: '', needPerm: false, asked: false, samsung: false };
 // máy Samsung: "Trình chặn tự động" chặn cài APK ngoài cửa hàng -> nhắc và có nút mở nhanh trang bảo mật
 if (isNative) ApkUpdater.device().then((r) => { upd.samsung = !!r?.samsung; }).catch(() => {});
 export const openSecurity = () => ApkUpdater.openSecurity().catch(() => {});
@@ -22,7 +22,7 @@ export function newer(a, b) {
 
 if (isElectron) {
   window.mondiro.onUpdate((e) => {
-    if (e.type === 'available') set({ status: 'available', version: e.version, notes: e.notes || '' });
+    if (e.type === 'available') set({ status: 'available', version: e.version });
     else if (e.type === 'latest') set({ status: 'latest' });
     else if (e.type === 'progress') set({ status: 'downloading', progress: e.percent });
     else if (e.type === 'downloaded') set({ status: 'ready', version: e.version });
@@ -41,7 +41,7 @@ export async function checkUpdate(asked = false) {
     if (!r.ok) throw new Error('GitHub trả về ' + r.status);
     const j = await r.json();
     const apk = (j.assets || []).find((a) => a.name.endsWith('.apk'));
-    if (newer(j.tag_name, APP_VERSION)) set({ status: 'available', version: j.tag_name.replace(/^v/, ''), apkUrl: apk?.browser_download_url || '', pageUrl: j.html_url, notes: j.body || '' });
+    if (newer(j.tag_name, APP_VERSION)) set({ status: 'available', version: j.tag_name.replace(/^v/, ''), apkUrl: apk?.browser_download_url || '', pageUrl: j.html_url });
     else set({ status: 'latest' });
   } catch (e) {
     set({ status: 'error', error: 'Không kiểm tra được: ' + (e.message || e) });

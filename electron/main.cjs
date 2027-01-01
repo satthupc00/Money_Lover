@@ -1,5 +1,7 @@
-// Mondiro Mon Money Lover · app PC (Electron)
+// M Money Lover · app PC (Electron)
 const { app, BrowserWindow, Tray, Menu, Notification, ipcMain, protocol, net, nativeImage, shell, screen } = require('electron');
+// Giữ thư mục dữ liệu từ trước khi đổi tên app, để không mất cài đặt và dữ liệu cũ (KEEP-OLD)
+app.setPath('userData', require('path').join(app.getPath('appData'), 'Mondiro Mon Money Lover')); // KEEP-OLD
 const path = require('node:path');
 const fs = require('node:fs');
 const { pathToFileURL } = require('node:url');
@@ -32,7 +34,7 @@ const THEME = { warm: { bg: '#FFF6EC', bar: '#3E2A22' }, gray: { bg: '#F1F2F4', 
 function createWindow(hidden) {
   const b = boundsOk(prefs.bounds) ? prefs.bounds : { width: 1280, height: 820 };
   win = new BrowserWindow({
-    ...b, minWidth: 1000, minHeight: 660, show: false, title: 'Mon Money Lover', icon: ICON,
+    ...b, minWidth: 1000, minHeight: 660, show: false, title: 'M Money Lover', icon: ICON,
     backgroundColor: THEME[prefs.theme]?.bg || THEME.warm.bg,
     titleBarStyle: 'hidden', titleBarOverlay: { color: THEME[prefs.theme]?.bar || THEME.warm.bar, symbolColor: '#FFFFFF', height: 58 },
     webPreferences: { preload: path.join(__dirname, 'preload.cjs'), contextIsolation: true, nodeIntegration: false, sandbox: true },
@@ -45,7 +47,7 @@ function createWindow(hidden) {
   win.on('close', (e) => {
     if (!quitting && prefs.tray) {
       e.preventDefault(); win.hide();
-      if (!toldTray) { toldTray = true; notify('Mon Money Lover vẫn chạy ở khay hệ thống', 'Để nhắc bạn ghi chi tiêu. Chuột phải vào icon ở khay để thoát.'); }
+      if (!toldTray) { toldTray = true; notify('M Money Lover vẫn chạy ở khay hệ thống', 'Để nhắc bạn ghi chi tiêu. Chuột phải vào icon ở khay để thoát.'); }
     }
   });
   win.webContents.setWindowOpenHandler(({ url }) => { if (/^https?:/.test(url)) shell.openExternal(url); return { action: 'deny' }; });
@@ -64,9 +66,9 @@ function notify(title, body, onClick) {
 
 function makeTray() {
   tray = new Tray(nativeImage.createFromPath(ICON).resize({ width: 16, height: 16 }));
-  tray.setToolTip('Mon Money Lover');
+  tray.setToolTip('M Money Lover');
   tray.setContextMenu(Menu.buildFromTemplate([
-    { label: 'Mở Mon Money Lover', click: showWin },
+    { label: 'Mở M Money Lover', click: showWin },
     { label: 'Thêm giao dịch', click: () => { showWin(); send('open-add'); } },
     { type: 'separator' },
     { label: 'Thoát', click: () => { quitting = true; app.quit(); } },
@@ -90,7 +92,7 @@ function addMin(t, m) { const [h, mm] = t.split(':').map(Number); const x = h * 
 // tự cập nhật từ GitHub Releases
 autoUpdater.autoDownload = false;
 autoUpdater.autoInstallOnAppQuit = true;
-autoUpdater.on('update-available', (i) => send('update', { type: 'available', version: i.version, notes: typeof i.releaseNotes === 'string' ? i.releaseNotes.replace(/<[^>]+>/g, '\n').replace(/\n{2,}/g, '\n').trim() : '' }));
+autoUpdater.on('update-available', (i) => send('update', { type: 'available', version: i.version }));
 autoUpdater.on('update-not-available', () => send('update', { type: 'latest' }));
 autoUpdater.on('download-progress', (p) => send('update', { type: 'progress', percent: p.percent }));
 autoUpdater.on('update-downloaded', (i) => send('update', { type: 'downloaded', version: i.version }));
