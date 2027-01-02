@@ -1,9 +1,9 @@
 {
-  "version": "1.0.38",
-  "date": "2027-01-01",
+  "version": "1.0.39",
+  "date": "2027-01-02",
   "new": [],
   "improved": [
-    "Đổi tên app thành M Money Lover, dữ liệu và cài đặt cũ giữ nguyên"
+    "Tự tạo lại shortcut trong Start Menu nếu bị mất, để gõ tên app là tìm ra"
   ],
   "fixed": []
 }
